@@ -74,7 +74,8 @@ function rpc(child,disconnected){
 }
 
 const digest=id=>createHash('sha256').update(id).digest('hex').slice(0,16)
-function tracker(room,titles=true){
+function tracker(room,titles=true,host='ssh'){
+  const session=id=>digest(JSON.stringify([host,id]))
   const last=new Map()
   let lastScan
   function accept(thread,turn,now){
@@ -85,10 +86,10 @@ function tracker(room,titles=true){
     const prev=last.get(id)
     const tid=turn?.id||''
     const phase=turn?.status||''
-    const sid=digest(id)
+    const sid=session(id)
     const emit=(event,token=tid,request='')=>room.event({
       sid,tid:token?digest(token):'',phase:event
-    },()=>titles?shortTitle(name):'',request)
+    },()=>titles?shortTitle(name):'',request,'remote')
     if(prev?.running&&prev.tid!==tid)emit('end')
     const running=phase==='inProgress'&&status?.type!=='systemError'
     // A newly created short thread may have finished before its first poll.
@@ -140,7 +141,7 @@ function tracker(room,titles=true){
     }
     for(const [id,prev] of last){
       if(seen.has(id))continue
-      if(prev.running)room.event({phase:'end',sid:digest(id),tid:''})
+      if(prev.running)room.event({phase:'end',sid:session(id),tid:''})
       last.delete(id)
     }
     lastScan=now
@@ -151,7 +152,7 @@ function tracker(room,titles=true){
 
 function observer(room,update,{host,titles=true,start=spawn,interval=1800,retry=3000}={}){
   const args=observerArgs(host)
-  const state=tracker(room,titles)
+  const state=tracker(room,titles,host)
   let client,timer,delay=retry,stopped=false,generation=0
   function connect(){
     if(stopped)return

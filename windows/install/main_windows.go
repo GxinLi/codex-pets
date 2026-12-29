@@ -49,7 +49,7 @@ func install() error {
 	if err = extract(z, dest); err != nil {
 		return err
 	}
-	prompt("Installed / 已安装\n"+dest+"\n\nUsing SSH? Set sshHost in pet.config.json first. Then open CodexPets.exe and choose Yes.\n远程模式请先在 pet.config.json 填写 sshHost。然后双击 CodexPets.exe 选择“是”。", 0x40)
+	prompt("Installed / 已安装\n"+dest+"\n\nOpen CodexPets.exe and choose Yes. Default mode covers local and remote tasks.\n双击 CodexPets.exe 选择“是”。默认同时观察本机和远程任务。", 0x40)
 	return exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), dest).Start()
 }
 func main() {

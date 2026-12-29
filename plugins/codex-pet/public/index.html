@@ -39,6 +39,7 @@
           <button id="speak"><svg viewBox="0 0 24 24"><path d="M4 17C-2 7 9 0 17 5c8 5 3 16-9 14l-5 2zM8 11h.1M12 11h.1M16 11h.1"/></svg>碎碎念</button>
         </div>
         <div id="targets" role="group" aria-label="点播对象"></div>
+        <p id="personality" aria-live="polite"></p>
         <div id="categories" role="group" aria-label="动作分类"></div>
         <div id="actions"></div>
       </section>
@@ -54,6 +55,7 @@
         </label>
         <label class="row" for="roam">空闲时散步<input type="checkbox" id="roam" role="switch"></label>
         <div class="row"><span>任务提醒</span><span>仅宠物气泡</span></div>
+        <div class="row" id="monitor"><span>任务来源</span><span id="source"></span></div>
       </section>
     </div>
     <footer id="help" role="status"></footer>

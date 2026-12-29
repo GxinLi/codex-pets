@@ -62,10 +62,14 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
   titles=process.env.CODEX_PET_TITLES!=='0'} = {}) {
   const file = directory && path.join(directory,'settings.json')
   const clients = new Set()
-  let previous = ''
+  let previous = '', connection = '', watch
   const saved=(file && read(file)) || {}
   const room = new Room(saved,publish,Date.now,titles?sid=>sid==='decade0000000000'?'桌宠演示':sessionName(sid):null)
-  const state = () => ({...room.snapshot(), desktop})
+  const state = () => ({...room.snapshot(), desktop, connection})
+  function observe(options){
+    watch=require('./monitor.cjs').monitor(room,status=>{connection=status;publish()},options)
+    return watch.open()
+  }
   function publish() {
     const snapshot = state()
     const settings = JSON.stringify(snapshot.settings)
@@ -134,6 +138,7 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
   tick.unref()
   pulse.unref()
   function close() {
+    watch?.close()
     clearInterval(tick)
     clearInterval(pulse)
     for (const res of clients) res.end()
@@ -144,14 +149,18 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
     server.once('error',reject)
     server.listen(port,'127.0.0.1',()=>resolve('http://127.0.0.1:'+server.address().port))
   })
-  return { listen, close, room, state }
+  return { listen, close, room, state, observe, reconnect:()=>watch?.reconnect() }
 }
 async function main() {
-  const service = create()
+  const options=require('./config.cjs').settings(runtimeDir)
+  const service = create({titles:options.titles})
   try {
     const url = await service.listen()
+    await service.observe(options)
+    for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>service.close())
     console.log('桌角小队已启动，请打开 '+url+'  ·  Ctrl+C 退出')
   } catch (err) {
+    service.close()
     console.error(err.code === 'EADDRINUSE' ? '端口已占用。若桌宠已运行，请打开 http://127.0.0.1:'+defaultPort : err.message)
     process.exitCode = 1
   }

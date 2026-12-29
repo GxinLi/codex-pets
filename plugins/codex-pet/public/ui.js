@@ -17,7 +17,7 @@ function hint(message='') {
   clearTimeout(helpTimer)
   $('help').textContent=message || (offline?'离线预览 · 真实任务只在桌宠上显示。':
     state.desktop?'右键桌宠可以点播、睡觉或打开设置。关闭控制面板后，桌宠会留在桌面上。':
-    '浏览器模式 · 保持此页打开。安装插件并信任 Hooks 后，桌宠会跟随本地 Codex。')
+    '浏览器模式 · 保持此页打开。可在小队设置中查看 Codex 连接状态。')
   helpTimer=message ? setTimeout(()=>hint(),3200) : null
 }
 function store(key,value) {
@@ -53,6 +53,9 @@ function choose(id) {
   selected = id
   for (const b of $('targets').children) b.setAttribute('aria-pressed',b.dataset.id===selected)
   const show = targets()
+  $('personality').textContent=selected==='all'
+    ?show.map(who=>cast[who].name+' · '+cast[who].trait).join('　')
+    :cast[id].name+' · '+cast[id].trait+'　'+cast[id].bio
   for (const [index,b] of Array.from($('actions').children).entries()) {
     const key = b.dataset.action, sprite = b.firstChild
     const who = show[index%show.length]
@@ -94,7 +97,7 @@ function createPet(id) {
     if (event.detail===0) act(state.pets[id].asleep?'wake':'chatter',id)
   })
   el.className='actor'
-  el.title=c.model+' · '+c.name+'，右键显示菜单'
+  el.title=c.model+' · '+c.name+' · '+c.trait+'，右键显示菜单'
   el.setAttribute('aria-label',el.title)
   el.style.setProperty('--color',c.color)
   el.innerHTML = '<span class="bubble" aria-live="polite"></span><canvas aria-hidden="true"></canvas><span class="name"></span>'
@@ -160,7 +163,7 @@ function render() {
     if(el.hidden) PetStage.pause(el.querySelector('canvas'))
     else {
       const sprite=el.querySelector('canvas')
-      PetStage.play(sprite,id,p.action,false,p.restMs,p.asleep)
+      PetStage.play(sprite,id,p.action,false,p.restMs,p.asleep,p.phase)
       const line=p.phase==='ask'||p.phase==='done'?p.bubble.replace(' · ','\n'):p.bubble
       if(el.firstChild.textContent!==line)el.firstChild.textContent=line
       el.firstChild.title=p.bubble
@@ -170,6 +173,9 @@ function render() {
   syncSize()
   $('interval').value=String(interval)
   $('roam').checked=roam
+  const {local,remote}=state.sources
+  $('source').textContent=offline?'离线模拟':state.connection||'正在连接'
+  if(local||remote)$('source').textContent+='（本机 '+local+' · 远程 '+remote+'）'
   $('connection').lastChild.textContent=state.running?'进行中 '+state.running:offline?'离线预览':state.desktop?'桌宠在线':'服务在线'
   if(!helpTimer)hint()
   const entries=$('entries')
@@ -178,7 +184,8 @@ function render() {
   for(const item of state.recent){
     const li=document.createElement('li')
     li.textContent=new Date(item.time).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+
-      '  ·  '+(item.id?cast[item.id].name+'  ':'')+describe(item)
+      '  ·  '+(item.source==='local'?'本机 · ':item.source==='remote'?'远程 · ':'')+
+      (item.id?cast[item.id].name+'  ':'')+describe(item)
     entries.appendChild(li)
   }
   $('history').classList.toggle('unread',!!state.recent.length && state.recent[0].time>(read('seen')||0))
@@ -268,6 +275,7 @@ function init(){
     events.onerror=()=>{
       $('connection').classList.remove('live')
       $('connection').lastChild.textContent='重连中'
+      $('source').textContent='等待桌宠服务'
     }
   }
   const directions={}, reduced=matchMedia('(prefers-reduced-motion: reduce)')

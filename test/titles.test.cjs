@@ -88,11 +88,12 @@ test('loss of the title channel has a silent, title-free fallback',async()=>{
   child.emit('close',127)
   assert.equal(await pending,'')
 })
-test('local by default, private overrides and a validated SSH target with custom port',t=>{
+test('auto observes Desktop even with a saved SSH alias, separate SSH requires an explicit mode',t=>{
   const home=fixture(t),dir=path.join(home,'.runtime')
-  assert.deepEqual(settings(dir,{}),{mode:'hooks',host:'',remotePort:47431,titles:true})
+  assert.deepEqual(settings(dir,{}),{mode:'auto',host:'',remotePort:47431,titles:true})
   fs.writeFileSync(path.join(home,'pet.config.json'),JSON.stringify({sshHost:'me@devbox',remotePort:48888,sessionTitles:false}))
-  const cfg=settings(dir,{})
+  assert.deepEqual(settings(dir,{}),{mode:'auto',host:'',remotePort:48888,titles:false})
+  const cfg=settings(dir,{CODEX_PET_MODE:'observer'})
   assert.equal(cfg.titles,false)
   assert.equal(cfg.mode,'observer')
   assert.equal(settings(dir,{CODEX_PET_MODE:'hooks'}).mode,'hooks')

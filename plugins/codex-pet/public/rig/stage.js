@@ -121,16 +121,18 @@ const PetStage=(()=>{
     actor?.detach?.()
     actors.delete(canvas)
   }
-  function play(canvas,id,name,thumbnail=false,restMs=0,asleep=false){
+  function play(canvas,id,name,thumbnail=false,restMs=0,asleep=false,phase=''){
     const old=actors.get(canvas)
     const now=seconds()
     // A task cue gets one gesture. Keep the text readable without looping
     // a celebration or a request for as long as the bubble is visible.
-    const settleAt=name==='done'||name==='ask'?now+PetMotion.lengths[name]:Infinity
+    const once=name==='done'||name==='ask'||['ask','done','talk'].includes(phase)
+    const settleAt=once?now+PetMotion.lengths[name]:Infinity
     if(old?.id===id&&old.thumbnail===thumbnail){
       old.restMs=restMs
-      if(name!==old.action||asleep!==old.asleep) {
+      if(name!==old.action||asleep!==old.asleep||phase!==old.phase) {
         old.asleep=asleep
+        old.phase=phase
         old.player?.set(name,now)
         old.settleAt=settleAt
         old.action=name
@@ -141,7 +143,7 @@ const PetStage=(()=>{
       return
     }
     pause(canvas)
-    const obj={id,restMs,asleep,sign:1,action:name,thumbnail,settleAt,player:null}
+    const obj={id,restMs,asleep,sign:1,action:name,phase,thumbnail,settleAt,player:null}
     actors.set(canvas,obj)
     canvas.dataset.action=name
     if(thumbnail)return showTile(canvas,obj)

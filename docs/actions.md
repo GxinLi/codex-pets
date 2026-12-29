@@ -1,4 +1,23 @@
-# 添加一个动作
+# 动作与性格
+
+## 角色性格
+
+性格是桌宠的创作设定。参考 [Tom’s Guide 对 ChatGPT 和 Claude 的对比](https://www.tomsguide.com/ai/claude-vs-chatgpt-5-differences-that-could-change-which-ai-you-use)，把 ChatGPT 尝试不同创意的灵活性写成白龙的好奇心，把 Claude 长文写作时的语气一致性写成橘子的细腻耐心。[上海纽约大学对推理模型的介绍](https://cs.shanghai.nyu.edu/news/reasoning-models-know-when-theyre-right)举了 DeepSeek R1 反复核对简单算式的例子，大肥鱼因此爱找规律，还会数自己吐出的泡泡。
+
+在 [room.js](../plugins/codex-pet/public/room.js) 的 `cast` 里修改每只角色的设定。桌面窗口、浏览器控制面板和离线预览共用这套规则。
+
+| 字段 | 作用 |
+| --- | --- |
+| `trait`、`bio` | 菜单与面板的性格介绍 |
+| `favorites` | 每轮空闲动作优先从偏好中选，随后混入其他动作，整轮不重复。用非手动分类的动作 |
+| `rest` | 动作结束后的最短和最长休息毫秒数 |
+| `focus` | 有任务时，在自然停顿处选用的安静动作，至少填两个不同动作。工具调用不会强制重播 |
+| `wake`、`lines` | 唤醒和碎碎念的动作与台词配对，如 `["read","翻到哪一页了？"]` |
+| `ask`、`done` | 等待和完成时各播放一次的动作。气泡保持统一的指示文字、颜色和时长 |
+
+使用已有动作时，修改设定后重启即可。手动点播仍然可以选所有动作。运行 `npm test` 验证动作名称、优先级和行为，再用 `npm run build:preview` 刷新独立 HTML。
+
+## 添加一个动作
 
 在 [actions.js](../plugins/codex-pet/public/rig/actions.js) 的 `return Object.freeze(catalog)` 之前增加一个 `add` 调用。示例让角色左右倾身，并在右上方画一颗起伏的星星。
 

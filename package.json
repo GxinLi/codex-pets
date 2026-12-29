@@ -1,6 +1,6 @@
 {
   "name": "codex-pets",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "独立活动的 Codex 桌宠，支持本机与远程任务气泡 / Independent desktop companions for Codex",
   "scripts": {

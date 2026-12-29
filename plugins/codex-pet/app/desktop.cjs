@@ -2,7 +2,7 @@
 const { app, BrowserWindow, Menu, Tray, screen, shell, ipcMain, nativeImage, dialog } = require('electron')
 const { create, save, read, publicDir, runtimeDir } = require('./server.cjs')
 const { cast, ids, actions, catalog, sizes, choices, sizeFor } = require('../public/room.js')
-const { ownerAlive, link } = require('./follow.cjs')
+const { ownerAlive } = require('./follow.cjs')
 const {settings}=require('./config.cjs')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -18,7 +18,7 @@ const windows = new Map()
 const icon = path.join(publicDir,'icon.png')
 const owner=process.env.PET_ROOM_OWNER
 let positions = read(positionsFile) || {}, service, url, timer, tray, menuSettings
-let remote,connection,remoteStatus='正在启动',ownerTimer,quitting=false
+let connection,ownerTimer,quitting=false
 const maxWidth = 230
 const height = size => size+110
 const open = () => shell.openExternal(url)
@@ -87,7 +87,7 @@ function menu(id) {
   if(id){
     const sleeping=service.room.actors[id].asleep
     list.push(
-      {label:cast[id].model+' · '+cast[id].name,enabled:false},
+      {label:cast[id].model+' · '+cast[id].name+' · '+cast[id].trait,enabled:false},
       {label:'听一句碎碎念',enabled:!sleeping,click:cmd('chatter')},
       {label:'动作点播',enabled:!sleeping,submenu:Object.entries({quiet:'日常',nature:'小风景',lively:'活泼',manual:'表情和工作'}).map(([group,label])=>({
         label,submenu:Object.entries(actions).filter(([key])=>catalog[key].group===group).map(([key,text])=>({
@@ -98,8 +98,12 @@ function menu(id) {
       {label:'暂时隐藏',enabled:s.enabled.length>1,click:cmd('hide')},{type:'separator'}
     )
   }
-  if(connection.host)list.push({label:connection.host+' · '+remoteStatus,enabled:false},
-    {label:'重新连接 '+connection.host,click:()=>remote?.reconnect()},{type:'separator'})
+  const {running,sources,connection:status}=service.state()
+  const counts=sources.local||sources.remote?'本机 '+sources.local+' · 远程 '+sources.remote:'进行中 '+running
+  list.push({label:(status||'正在启动')+' · '+counts,enabled:false})
+  if(connection.mode!=='hooks'||connection.host)
+    list.push({label:'重新连接',click:service.reconnect})
+  list.push({type:'separator'})
   list.push({label:'打开控制面板',click:open},
     {label:'同屏成员',submenu:ids.map(who=>({
       label:cast[who].model+' · '+cast[who].name,type:'checkbox',checked:s.enabled.includes(who),
@@ -114,6 +118,7 @@ function menu(id) {
   return Menu.buildFromTemplate(list)
 }
 function sync(snapshot){
+  if(quitting)return
   const {enabled}=snapshot.settings
   for(const id of ids){
     if(!enabled.includes(id)){
@@ -140,8 +145,9 @@ function sync(snapshot){
       if(!p.win.isVisible()) p.win.showInactive()
     }
   }
-  if(tray && menuSettings!==JSON.stringify(snapshot.settings)){
-    menuSettings=JSON.stringify(snapshot.settings)
+  const menuKey=JSON.stringify([snapshot.settings,snapshot.connection,snapshot.running,snapshot.sources])
+  if(tray && menuSettings!==menuKey){
+    menuSettings=menuKey
     tray.setContextMenu(menu())
   }
 }
@@ -227,7 +233,7 @@ async function start(){
     ownerTimer=setInterval(()=>{if(!ownerAlive(runtimeDir,owner))app.quit()},500)
   }
   connection=settings(runtimeDir)
-  service=create({desktop:true,onChange:sync,onHome:home,port:connection.host?0:undefined,titles:connection.titles})
+  service=create({desktop:true,onChange:sync,onHome:home,titles:connection.titles})
   url=await service.listen()
   console.log('桌角小队 · 控制面板 '+url)
   app.dock?.hide()
@@ -238,14 +244,7 @@ async function start(){
   } catch(err) {console.warn('托盘不可用，请右键桌宠打开控制面板。',err.message)}
   sync(service.state())
   animate()
-  if(connection.host){
-    const connect=connection.mode==='observer'?require('./observer.cjs').observer:link
-    remote=connect(service.room,status=>{
-      remoteStatus=status
-      if(tray&&!quitting)tray.setContextMenu(menu())
-    },connection)
-    await remote.open()
-  }
+  await service.observe(connection)
   for(const name of ['display-removed','display-metrics-changed']) screen.on(name,()=>{
     boundsChanged=true
     for(const [id,p] of windows) p.win.setBounds(place(id,p.size))
@@ -254,7 +253,7 @@ async function start(){
 app.on('before-quit',()=>{
   quitting=true
   clearTimeout(timer);clearInterval(ownerTimer)
-  remote?.close();service?.close();tray?.destroy()
+  service?.close();tray?.destroy()
 })
 if(!app.requestSingleInstanceLock()) app.quit()
 else {

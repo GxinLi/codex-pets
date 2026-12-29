@@ -1,5 +1,6 @@
 'use strict'
 const {spawn}=require('node:child_process')
+const {createHash}=require('node:crypto')
 const fs=require('node:fs')
 const path=require('node:path')
 const {hookReceiver}=require('./server.cjs')
@@ -37,7 +38,9 @@ function link(room,update,{host,remotePort=47431,titles=false,start=spawn,retry=
   let reader,useTitles=titles
   let child,timer,hint,port,delay=retry,closed=false,received=false
   const receiver=hookReceiver(event=>{
-    const ok=room.event(event,reader?.lookup??null)
+    if(!/^[a-f0-9]{16}$/.test(event?.sid))return false
+    const sid=createHash('sha256').update(host+'/'+event.sid).digest('hex').slice(0,16)
+    const ok=room.event({...event,sid},reader?()=>reader.lookup(event.sid):null,'','remote')
     if(ok&&!received){received=true;clearTimeout(hint);delay=retry;update('已收到远程任务状态')}
     return ok
   },remotePort)

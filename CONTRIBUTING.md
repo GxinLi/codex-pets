@@ -10,7 +10,7 @@ npm test
 npm run web
 ```
 
-For local events run `npm run setup` only on the machine where you intend to register the optional plugin. The development configuration is `pet.config.json` at the repository root. Start from [the example](pet.config.example.json). Keep that file and `.runtime/` local.
+Both the desktop and web services observe Codex Desktop by default. Run `npm run setup` only to register the optional hooks plugin. The development configuration is `pet.config.json` at the repository root. Start from [the example](pet.config.example.json). Keep that file and `.runtime/` local.
 
 开发环境建议使用 Node.js 24。需要 Electron 桌面窗口时使用 `npm ci` 和 `npm start`。无图形界面的构建机可执行上面的命令，只启动浏览器面板。远程只读模式无需安装 Hooks。开发配置从示例文件复制到仓库根目录的 `pet.config.json`。
 
@@ -18,7 +18,7 @@ For local events run `npm run setup` only on the machine where you intend to reg
 
 | Path | Purpose |
 | --- | --- |
-| `plugins/codex-pet/app/` | Electron windows, loopback server, SSH observer and hook compatibility |
+| `plugins/codex-pet/app/` | Electron windows, loopback server, Desktop IPC, local turn indexes and optional SSH and hooks |
 | `plugins/codex-pet/public/` | Local control panel, animation registry, renderer, atlases and 108 release clips |
 | `plugins/codex-pet/hooks/` | Optional local Codex event relay |
 | `windows/link/` | Per-user Codex process watcher and login shortcut |

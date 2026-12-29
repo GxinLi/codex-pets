@@ -1,39 +1,50 @@
 # codex-pets · 桌角小队
 
-[English](README.md) · [下载 Windows 版](https://github.com/GxinLi/codex-pets/releases/latest) · [安装与排查](docs/windows.zh-CN.md) · [开发与构建](CONTRIBUTING.md)
+[English](README.md) · [下载 v0.0.2](https://github.com/GxinLi/codex-pets/releases/tag/v0.0.2) · [安装与排查](docs/windows.zh-CN.md) · [开发与构建](CONTRIBUTING.md)
 
-GPT 白龙、Claude 橘子和 DeepSeek 大肥鱼各有独立的窗口、位置、睡眠状态和动作节奏。可以把它们拖到桌面的不同角落，也可以只留一只。Codex 完成一轮任务、等你回答或需要审批时，宠物会用聊天气泡提醒你。
+GPT 白龙、Claude 橘子和 DeepSeek 大肥鱼同时跟踪 Codex 桌面应用里的本机和远程任务。完成一轮任务时，宠物会冒出绿色气泡，等你回答或审批时则显示黄色气泡。三只宠物各有自己的性格、窗口和作息。你可以把它们拖到桌面的不同角落，也可以只留一只。
 
 ![白龙拉小提琴、橘子指挥、大肥鱼吹泡泡](preview/trio.gif)
 
 每只宠物可点播 34 种动作。桌面版播放预先制作的透明视频，切换后释放旧视频，隐藏时停止相应解码。思考和常规工具调用不打扰工作。闲时散步和自动碎碎念可以分别关闭。
 
-## Windows x64 快速安装
+## 下载 v0.0.2 Windows x64 版
 
-1. 下载[完整安装程序](https://github.com/GxinLi/codex-pets/releases/download/v0.0.1/codex-pets-0.0.1-windows-x64.exe)或[便携 ZIP](https://github.com/GxinLi/codex-pets/releases/download/v0.0.1/codex-pets-0.0.1-windows-x64.zip)。程序尚未签名，请先用 `Get-FileHash` 对照 [SHA256SUMS.txt](https://github.com/GxinLi/codex-pets/releases/download/v0.0.1/SHA256SUMS.txt)。
-2. 双击安装程序，或将 ZIP 完整解压。想安装到 D 盘时，在下载目录的 PowerShell 执行 `.\codex-pets-0.0.1-windows-x64.exe 'D:\codex-pets'`，使用一个尚未创建的目录。已有安装请按[更新说明](docs/windows.zh-CN.md#更新与卸载)操作。
-3. 按下面的使用场景配置任务来源，双击 **CodexPets.exe** 选择「是」。登录快捷方式会启用跟随程序。今后打开或完全退出 Codex 时，宠物会自动启停。再次运行启动器并选「否」可关闭跟随。
+| 下载 | 适用场景 |
+| --- | --- |
+| [完整安装包](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.exe) | 首次安装，已包含 Electron 和所有动画 |
+| [更新包](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-windows-x64.exe) | 从 0.0.1 升级，保留配置、宠物位置和偏好 |
+| [便携 ZIP](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.zip) | 完整解压到新目录即可使用 |
+| [离线预览](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-preview.html) | 在浏览器中打开 HTML 文件，体验宠物动作和模拟任务 |
+| [SHA256SUMS.txt](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/SHA256SUMS.txt) | 以上四个文件的 SHA-256 校验值 |
 
-### Windows 上的 Codex 连接远程服务器
+Windows 程序尚未签名。运行前请在 PowerShell 中用 `Get-FileHash` 核对下载文件与 `SHA256SUMS.txt` 中对应的校验值。例如，完整安装包可用 `Get-FileHash .\codex-pets-0.0.2-windows-x64.exe` 检查。
 
-只需在 Windows 上安装。在启动器同目录的 `pet.config.json` 里填写 Windows 使用的 SSH 别名。将下面的 `devbox` 换成自己的别名。
+**首次安装**　运行安装程序或完整解压 ZIP。双击 **CodexPets.exe** 选择「是」，桌宠就会跟随 Codex 启停。再次运行启动器并选「否」可取消跟随并移除登录快捷方式。
 
-```json
-{
-  "mode": "auto",
-  "sshHost": "devbox",
-  "remotePort": 47431,
-  "sessionTitles": true
-}
+**从 0.0.1 升级**　关闭控制面板，在下载目录的 PowerShell 中执行以下命令。把示例路径换成包含 `CodexPets.exe` 的实际安装目录。备份与卸载方法见[更新说明](docs/windows.zh-CN.md#更新与卸载)。
+
+```powershell
+.\codex-pets-0.0.2-update-windows-x64.exe 'D:\codex-pets'
 ```
 
-首次连接用 `ssh devbox` 核对主机密钥，再确认 `ssh -o BatchMode=yes devbox true` 能免交互执行。远端账号需已有运行中的 Codex App Server，支持 `codex app-server proxy`。无需在服务器安装桌宠、配置端口转发或开启 Hooks。
+## 同时跟踪本机和远程任务
 
-桌宠约每 1.8 秒只读检查已加载的主会话，获取最新轮次时不请求消息条目，丢弃列表中的消息预览和目录字段。审批和回答始终在 Codex 里操作。设置 `sessionTitles` 为 `false` 可以隐藏简短标题。持续时间很短的状态和非阻塞问题可能不会触发提醒。
+保持 `pet.config.json` 中的 `mode` 为 `auto`，像平常一样在 Codex 桌面端打开工作区。远程连接由 Codex 管理，无需再次登录服务器或另装 Node.js、Hooks。右键宠物可查看连接状态和本机、远程各自的任务数量。点面板的铃铛查看最近的提醒，回答和审批都在 Codex 里完成。
 
-### Codex 任务在 Windows 本机运行
+**v0.0.2 的 SSH 配置变化**　`auto` 模式会忽略已保存的 `sshHost`。如果仍需旧版的独立 SSH 连接，将 `mode` 改为 `observer` 并保留原来的 SSH 别名即可。本机任务仍会继续监控。
 
-让 `sshHost` 保持空白。需要真实任务提醒时，在本机安装 Node.js 22.12 或更高版本及 Codex CLI。将源码放在固定目录，在源码根目录执行 `npm run setup`。重启 Codex 后审阅可选插件的 Hooks 并信任需要的事件。详见[本机配置步骤](docs/windows.zh-CN.md#windows-本机-codex)。
+桌面端内部接口可能随版本变化。广播可能包含聊天内容，桌宠只保留状态所需的元数据及可选短标题。本机还会只读检查轮次索引。将 `sessionTitles` 设为 `false` 可隐藏标题。有关局限和旧版独立 SSH 模式，请看[Windows 指南](docs/windows.zh-CN.md)和[通信与隐私](docs/architecture.md)。
+
+## 三只宠物的性格
+
+| 宠物 | 闲时偏好 | 等你处理 | 完成一轮 |
+| --- | --- | --- | --- |
+| GPT 白龙，爱尝鲜 | 画画、拉小提琴，换动作快 | 亮起感叹号 | 庆祝 |
+| Claude 橘子，细腻耐心 | 翻书、喝茶，停顿较长 | 探头 | 行礼 |
+| DeepSeek 大肥鱼，爱推理 | 练平衡、数萤火虫 | 思考 | 吹泡泡 |
+
+在「动作点播」选中一只宠物可以查看性格，轻点它会说一句配合动作的台词。参见[设计参考与自定义方法](docs/actions.md#角色性格)。
 
 ## 日常使用
 
@@ -46,9 +57,9 @@ GPT 白龙、Claude 橘子和 DeepSeek 大肥鱼各有独立的窗口、位置�
 
 ![三只宠物与控制面板](preview/panel.png)
 
-## 免安装预览和源码运行
+## 从源码运行
 
-下载[离线预览](https://github.com/GxinLi/codex-pets/releases/download/v0.0.1/codex-pets-0.0.1-preview.html)，在浏览器中打开即可体验模拟提醒。使用源码运行时，请先准备 Node.js 22.12 或更高版本。
+请先准备 Node.js 22.12 或更高版本。
 
 ```sh
 git clone https://github.com/GxinLi/codex-pets.git

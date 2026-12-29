@@ -28,15 +28,16 @@ func TestPatch(t *testing.T) {
 	if len(files) == 0 {
 		files = map[string]string{"public/room.js": "new room", "public/rig/motion.js": "new rig"}
 	}
-	for _, enabled := range []bool{false, true} {
+	for _, v := range []string{version, "0.0.1", "1.6.0"} {
+		enabled := v != version
 		base := filepath.Join(t.TempDir(), "我的 Codex Pets")
 		flag := filepath.Join(base, ".runtime", "follow")
 		prefs := filepath.Join(base, ".runtime", "settings.json")
 		put(t, prefs, "custom")
 		put(t, launcher(base), "watcher")
 		put(t, filepath.Join(base, "App", "PetRoom.exe"), "runtime")
-		manifest := "{\"name\":\"codex-pets\",\"version\":\"" + version + "\",\"main\":\"bootstrap.cjs\"}"
-		if enabled {
+		manifest := "{\"name\":\"codex-pets\",\"version\":\"" + v + "\",\"main\":\"bootstrap.cjs\"}"
+		if v == "1.6.0" {
 			manifest = "{\"name\":\"codex-pet-room\",\"version\":\"1.6.0\",\"main\":\"bootstrap.cjs\"}"
 		}
 		put(t, filepath.Join(app(base), "package.json"), manifest)
@@ -99,7 +100,7 @@ func TestConnection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(b) != "{\"remotePort\":47431,\"sessionTitles\":true,\"sshHost\":\"user@devbox\"}\n" {
+	if string(b) != "{\"mode\":\"observer\",\"remotePort\":47431,\"sessionTitles\":true,\"sshHost\":\"user@devbox\"}\n" {
 		t.Fatal(string(b))
 	}
 	if err := connection(dir, "otherhost"); err != nil {
@@ -110,5 +111,5 @@ func TestConnection(t *testing.T) {
 	if err := connection(dir, "devbox"); err != nil {
 		t.Fatal(err)
 	}
-	check(t, config, `{"mode":"auto","sessionTitles":false,"sshHost":"devbox"}`+"\n")
+	check(t, config, `{"mode":"observer","sessionTitles":false,"sshHost":"devbox"}`+"\n")
 }

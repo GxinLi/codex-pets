@@ -3,7 +3,7 @@ const sprite=document.querySelector('canvas')
 const bubble=document.querySelector('p')
 window.pet.watch(({id,action,size,phase,bubble:line,flip,paused,restMs,asleep})=>{
   if(paused){PetStage.pause(sprite);return}
-  PetStage.play(sprite,id,action,false,restMs,asleep)
+  PetStage.play(sprite,id,action,false,restMs,asleep,phase)
   sprite.style.width=sprite.style.height=size+'px'
   sprite.parentElement.style.setProperty('--size',size+'px')
   if(action==='walk')PetStage.face(sprite,flip?-1:1)

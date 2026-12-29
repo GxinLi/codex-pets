@@ -19,7 +19,7 @@ import (
 
 // Populated in the temporary build directory by scripts/pack-update.cjs.
 var payload map[string]string
-var version = "0.0.1"
+var version = "0.0.2"
 
 func launcher(base string) string { return filepath.Join(base, "CodexPets.exe") }
 func app(base string) string      { return filepath.Join(base, "App", "resources", "app") }
@@ -41,7 +41,7 @@ func valid(base string) bool {
 		return false
 	}
 	if info.Name == "codex-pets" {
-		return info.Version == version
+		return info.Version == version || info.Version == "0.0.1"
 	}
 	// Retain the pre-publication installs with their existing startup shortcuts.
 	return info.Name == "codex-pet-room" && regexp.MustCompile("^1[.][2-6][.]0$").MatchString(info.Version)
@@ -73,7 +73,10 @@ func locate(args []string) (string, error) {
 	home, _ := os.UserHomeDir()
 	var fallback string
 	for _, parent := range []string{os.Getenv("LOCALAPPDATA"), home} {
-		base := filepath.Join(parent, "CodexPets")
+		base := filepath.Join(parent, "codex-pets")
+		if !valid(base) {
+			base = filepath.Join(parent, "CodexPets")
+		}
 		if !valid(base) {
 			continue
 		}
@@ -249,6 +252,9 @@ func connection(base, host string) error {
 			return nil
 		}
 		settings["sshHost"], _ = json.Marshal(host)
+		if mode := string(settings["mode"]); mode == "" || mode == `"auto"` {
+			settings["mode"] = json.RawMessage(`"observer"`)
+		}
 		tmp, e := os.CreateTemp(base, ".pet-config-*")
 		if e != nil {
 			return e
@@ -267,11 +273,11 @@ func connection(base, host string) error {
 		return err
 	}
 	defer f.Close()
-	return json.NewEncoder(f).Encode(map[string]any{"sshHost": host, "remotePort": 47431, "sessionTitles": true})
+	return json.NewEncoder(f).Encode(map[string]any{"mode": "observer", "sshHost": host, "remotePort": 47431, "sessionTitles": true})
 }
 
 func main() {
-	host := flag.String("ssh-host", "", "SSH alias if no host is configured")
+	host := flag.String("ssh-host", "", "enable separate SSH observation if no host is configured")
 	flag.Parse()
 	base, err := locate(flag.Args())
 	if err == nil {

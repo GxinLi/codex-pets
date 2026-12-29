@@ -21,8 +21,10 @@ function settings(runtime,env=process.env){
   if(!['auto','observer','hooks'].includes(mode))throw Error('mode 应为 auto、observer 或 hooks。')
   if(mode==='observer'&&!dest)throw Error('请为 observer 模式指定 sshHost。')
   return {
-    mode:mode==='auto'?(dest?'observer':'hooks'):mode,
-    host:dest===''?'':sshHost(dest),
+    mode,
+    // Old installations may still have an alias. Only explicit compatibility
+    // modes are allowed to spawn a separate SSH client.
+    host:mode==='auto'||dest===''?'':sshHost(dest),
     remotePort:portNumber(env.CODEX_PET_REMOTE_PORT??cfg.remotePort??47431),
     titles:env.CODEX_PET_TITLES!==undefined?env.CODEX_PET_TITLES==='1':cfg.sessionTitles!==false
   }

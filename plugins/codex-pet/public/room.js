@@ -2,29 +2,46 @@
 
 // Shared by the local service and the standalone, offline preview.
 const PetRoom = (() => {
+  // A line has its own gesture. Task wording stays unambiguous even when
+  // the characters acknowledge the same event in different ways.
   const cast = {
     gpt: {
-      name: '白龙', model: 'GPT', special: '拉小提琴', color: '#72618c',
-      lines: [
-        '你写代码，我来数括号。', '要听一段安静的独奏吗？', '这颗星星借你当光标。',
-        '我把灵感藏在翅膀下面了。', '今天的第一口水喝了吗？', '提交之前，一起看眼差异吧。',
-        '猜猜我有几枚龙鳞？', '我在等一盏绿色的小灯。', '你慢慢想，我在这里。'
+      name:'白龙', model:'GPT', special:'拉小提琴', color:'#72618c',
+      trait:'爱尝鲜', bio:'灵感来得快，画完草图就想换把小提琴试试。',
+      rest:[3000,3900], favorites:['paint','plane','music','dance','balloon','special'],
+      focus:['work','think','paint'], ask:'ask', done:'done', wake:['wave','醒啦！今天试哪种新玩法？'],
+      lines:[
+        ['paint','一个点子，先画三个版本！'], ['plane','草稿折成飞机，看看谁飞得远。'],
+        ['special','要把刚才的灵感拉给你听吗？'], ['wave','我有个主意，借我半分钟！'],
+        ['dance','换个节拍，说不定就想通了。'], ['balloon','这个点子好轻，快抓住它！'],
+        ['music','我把新点子编成了四拍。'], ['work','你写代码，我来数括号。'],
+        ['wish','这颗星星借你当光标。']
       ]
     },
     claude: {
-      name: '橘子', model: 'Claude', special: '指挥', color: '#a35123',
-      lines: [
-        '翻到哪一页了？我来夹朵花。', '橘子茶还热着，来一口？', '这段故事该有个好结尾。',
-        '我把好点子折成了书签。', '伸个懒腰，再写下一行。', '刚才那句话，很适合当注释。',
-        '小雏菊今天也开得很认真。', '再来一次，一、二、三，起！', '先写个小例子试试看。'
+      name:'橘子', model:'Claude', special:'指挥', color:'#a35123',
+      trait:'细腻耐心', bio:'喜欢慢慢读，替你留着书签和一杯热茶。',
+      rest:[5000,6100], favorites:['read','tea','kitten','garden','petals','breeze'],
+      focus:['read','tea','work'], ask:'peek', done:'bow', wake:['stretch','书签还在，接着读吧。'],
+      lines:[
+        ['read','翻到哪一页了？我来夹朵花。'], ['tea','橘子茶还热着，来一口？'],
+        ['garden','这一行慢慢写，花也在慢慢开。'], ['kitten','小猫睡着了，我们轻一点。'],
+        ['petals','这一瓣，刚好当故事的句号。'], ['bow','谢谢你耐心读到最后。'],
+        ['special','这句话，让它多停半拍吧。'], ['stretch','伸个懒腰，再写下一行。'],
+        ['breeze','留一点空白，让风也读一读。']
       ]
     },
     deepseek: {
-      name: '大肥鱼', model: 'DeepSeek', special: '吹泡泡', color: '#405883',
-      lines: [
-        '谁说摸鱼？我在巡海！', '咕噜咕噜，捞到一个灵感。', '我的尾巴可没碰回车键。',
-        '海底很安静，适合排查问题。', '今天的泡泡，分你一半。', '要不要浮上来换口气？',
-        '键盘旁边能养小虾吗？', '我去深水区找找漏掉的分号。', '你看屏幕，我盯着鱼缸。'
+      name:'大肥鱼', model:'DeepSeek', special:'吹泡泡', color:'#405883',
+      trait:'爱推理', bio:'碰到谜题就潜水，连吐出的泡泡都要再数一遍。',
+      rest:[4000,4900], favorites:['balance','peek','fireflies','puddle','special','butterfly'],
+      focus:['think','balance','peek'], ask:'think', done:'special', wake:['peek','等等，梦里还有个反例！'],
+      lines:[
+        ['balance','左右各放一个假设，看看哪边沉。'], ['special','三个泡泡破了俩……再数一遍。'],
+        ['think','先别揭底，我想倒着推一次。'], ['peek','咦？这个边界条件藏得够深。'],
+        ['fireflies','一闪，两闪……它们有规律吗？'], ['puddle','水深多少？先拿尾巴量量。'],
+        ['butterfly','左、右、左……我猜它下一步向右。'], ['ramen','两根面条，怎么有五个头？'],
+        ['work','谁说摸鱼？我在找反例。']
       ]
     }
   }
@@ -33,10 +50,10 @@ const PetRoom = (() => {
   const actions=Object.fromEntries(Object.entries(catalog).map(([key,a])=>[key,a.label]))
   // Keep accepting the original relay protocol, but only two events can speak.
   const phases = new Set(['think','work','edit','run','compact','ask','done','interrupt','end'])
-  const signals = {ask:['ask','需要你输入或确认'], done:['done','本轮已完成']}
+  const signals = {ask:'需要你输入或确认', done:'本轮已完成'}
   function describe({phase,title,kind}){
     const request=kind==='input'?'需要你回答':kind==='approval'?'需要你审批':''
-    return (title?title+' · ':'')+(phase==='ask'&&request||signals[phase][1])
+    return (title?title+' · ':'')+(phase==='ask'&&request||signals[phase])
   }
   const choices = [0,30,90,300]
   const sizes = [104,144,192]
@@ -45,7 +62,10 @@ const PetRoom = (() => {
   // Individual shuffle bags. Finish a gesture before resting and drawing the next one.
   const idleMs=Object.fromEntries(Object.entries(catalog).filter(([,a])=>a.group!=='manual')
     .map(([key,a])=>[key,key==='walk'?4000:a.seconds*1000]))
-  const pause = () => 3850+Math.random()*1700
+  const pause = id => {
+    const [min,max]=cast[id].rest
+    return min+Math.random()*(max-min)
+  }
   function config(input = {}) {
     const enabled = ids.filter(id => input?.enabled?.includes?.(id))
     const customized = ids.filter(id=>sizes.includes(input?.petSizes?.[id]))
@@ -101,7 +121,7 @@ const PetRoom = (() => {
         if (asleep) action = 'sleep'
         else if (slot) {
           phase = slot.phase
-          action = signals[phase][0]
+          action = cast[id].ask
           bubble = describe(slot)
         } else if (extra && extra.until > now) {
           action=extra.action;phase=extra.phase;bubble=extra.bubble
@@ -109,33 +129,46 @@ const PetRoom = (() => {
         }
         pets[id] = { action, bubble, phase, asleep, count: active.length, restMs:this.actors[id].restMs||0 }
       }
-      return { settings:this.settings, pets, recent:this.recent, running:this.slots.size }
+      const sources={local:0,remote:0}
+      for(const slot of this.slots.values())if(slot.source)sources[slot.source]++
+      return { settings:this.settings, pets, recent:this.recent, running:this.slots.size, sources }
     }
     present(id,action,bubble='',duration=6500,phase='') {
       const actor=this.actors[id], until=this.now()+duration
       actor.extra = { action,bubble,phase,until }
-      actor.restMs=pause()
+      actor.restMs=pause(id)
       actor.nextPlay=until+actor.restMs
     }
     playIdle(id) {
-      const a=this.actors[id]
-      if(!a.bag.length) a.bag=Object.keys(idleMs).filter(k=>this.settings.roam||k!=='walk')
+      const a=this.actors[id], profile=cast[id]
+      const busy=[...this.slots.values()].some(slot=>slot.id===id)
+      // Switch at the next natural pause, never on individual tool calls.
+      if(busy){
+        const key=pick(profile.focus.filter(k=>k!==a.previous))
+        a.previous=key
+        this.present(id,key,'',catalog[key].seconds*1000,'random')
+        return
+      }
+      const fresh=!a.bag.length
+      if(fresh)a.bag=Object.keys(idleMs).filter(k=>this.settings.roam||k!=='walk')
       const others=ids.filter(who=>who!==id).map(who=>this.actors[who].extra?.action)
       const unique=a.bag.filter(k=>k!==a.previous&&!others.includes(k)&&(a.previous||k!=='sleep'))
       const choices=unique.length?unique:a.bag.filter(k=>k!==a.previous)
       const pool=choices.length?choices:a.bag
       const varied=pool.filter(k=>catalog[k].group!==catalog[a.previous]?.group)
-      const key=pick(varied.length?varied:pool)
+      const favorites=pool.filter(k=>profile.favorites.includes(k))
+      const prefer=favorites.length&&(fresh||Math.random()<.55)
+      const key=pick(prefer?favorites:varied.length?varied:pool)
       a.bag.splice(a.bag.indexOf(key),1)
       a.previous=key
       this.present(id,key,'',idleMs[key],'random')
     }
     speak(id) {
-      const line = pick(cast[id].lines.filter(line => line !== this.actors[id].last))
+      const [gesture,line] = pick(cast[id].lines.filter(([,line]) => line !== this.actors[id].last))
       this.actors[id].last = line
-      this.present(id, pick(['wave','idle','special']), line, 7000, 'talk')
+      this.present(id, gesture, line, 7000, 'talk')
     }
-    event({phase,sid,tid},lookup=this.lookup,kind='') {
+    event({phase,sid,tid},lookup=this.lookup,kind='',source='') {
       if (typeof phase!=='string' || typeof tid!=='string' || typeof sid!=='string' ||
           !phases.has(phase) || !/^[a-f0-9]{16}$/.test(sid) ||
           !(tid === '' || /^[a-f0-9]{16}$/.test(tid))) return false
@@ -156,14 +189,24 @@ const PetRoom = (() => {
         this.slots.set(key,slot)
       }
       slot.at = now
+      if(source)slot.source=source
       const {id} = slot
       if (phase === 'done' || phase === 'interrupt') {
         this.slots.delete(key)
         if (tid) this.closed.set(key,now)
-        if (phase==='done' && id) this.present(id,'done','',10000,phase)
+        if (phase==='done' && id) this.present(id,cast[id].done,'',10000,phase)
       } else if (phase==='ask') {
         slot.clearAt=0
-        if(slot.phase==='ask'&&slot.kind===kind)return true
+        if(slot.phase==='ask'){
+          if(!kind||slot.kind===kind)return true
+          if(!slot.kind&&slot.item){
+            // A local hook can arrive just before a more specific IPC flag.
+            slot.item.kind=slot.kind=kind
+            if(source)slot.item.source=source
+            this.emit()
+            return true
+          }
+        }
         slot.kind=kind
         slot.phase='ask'
         slot.askedAt=now
@@ -180,7 +223,7 @@ const PetRoom = (() => {
         return true
       }
       if (phase==='done' || phase==='ask') {
-        const item = { title:slot.title, phase, time:now, id, ...(kind?{kind}:{}) }
+        const item = { title:slot.title, phase, time:now, id, ...(kind?{kind}:{}), ...(slot.source?{source:slot.source}:{}) }
         if(phase==='done'&&id)this.actors[id].extra.item=item
         slot.item=item
         this.recent = [item,...this.recent].slice(0,8)
@@ -221,8 +264,8 @@ const PetRoom = (() => {
       }
       else if (type === 'reset') {
         this.settings = config()
-        for (const actor of Object.values(this.actors)) {
-          actor.asleep=false;actor.extra=null;actor.bag=[];actor.nextPlay=this.now()+pause()
+        for (const [id,actor] of Object.entries(this.actors)) {
+          actor.asleep=false;actor.extra=null;actor.bag=[];actor.nextPlay=this.now()+pause(id)
         }
         this.nextTalk = this.now()+this.settings.interval*1000
       } else if (type === 'clear') this.recent = []
@@ -238,7 +281,10 @@ const PetRoom = (() => {
           else if (type === 'sleep' || type === 'wake') {
             actor.asleep = type === 'sleep'
             actor.extra = null
-            if (!actor.asleep) this.present(target,'wave','睡醒啦！',3500)
+            if (!actor.asleep) {
+              const [gesture,line]=cast[target].wake
+              this.present(target,gesture,line,catalog[gesture].seconds*1000,'talk')
+            }
           } else if (type === 'chatter') {
             if (!actor.asleep) this.speak(target)
           } else if (type === 'say' && typeof value === 'string' && value.trim() && value.length <= 80) {
