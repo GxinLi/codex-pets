@@ -1,34 +1,37 @@
 # codex-pets
 
-[简体中文](README.zh-CN.md) · [Download v0.0.2](https://github.com/GxinLi/codex-pets/releases/tag/v0.0.2) · [Windows guide](docs/windows.md) · [Build from source](CONTRIBUTING.md)
+[简体中文](README.zh-CN.md) · [Install 0.0.1](#install-on-windows-x64) · [Windows guide](docs/windows.md) · [Build from source](CONTRIBUTING.md)
 
 GPT, Claude and DeepSeek follow your local and remote tasks across Codex Desktop. They show a green speech bubble when a turn finishes and a yellow one when Codex needs an answer or approval. Each pet has its own personality, window and sleep schedule. Drag them apart or keep just one.
 
 ![GPT playing violin, Claude conducting and DeepSeek blowing bubbles](preview/trio.gif)
 
-All three pets have 34 selectable actions. The desktop client plays transparent videos, releases the previous clip after a switch and stops decoding when hidden. Thinking and routine tool calls stay quiet. Idle chatter and roaming are optional. The current menus and bubbles are in Simplified Chinese.
+Each pet has **80 actions**, with 34 shared by all three and 46 unique to each pet. GPT launches a rocket, Claude embroiders daisies and DeepSeek plays with Newton’s cradle. Select a pet to browse its three exclusive categories. To see the trio perform together, select 全体 (all) in the panel and click 各显身手 (individual solos).
 
-## Download v0.0.2 for Windows x64
+To reduce flicker, the player waits for the next clip’s first frame and blends the poses over about 200 ms. Hidden pets stop decoding video. Thinking and routine tool calls stay quiet. Idle chatter and roaming are optional. Menus and bubbles are in Simplified Chinese.
 
-| Download | When to use it |
-| --- | --- |
-| [Full installer](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.exe) | First installation. Includes Electron and all animations. |
-| [Updater Fix 1](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe) · [Checksum](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe.sha256) | Upgrade from 0.0.1 or repair an earlier update that closed immediately or left the old version number. Keeps your configuration, positions and preferences. |
-| [Portable ZIP](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.zip) | Extract the entire archive to a new folder. |
-| [Offline preview](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-preview.html) | Open the HTML file in a browser to try the pets with simulated tasks. |
-| [SHA256SUMS.txt](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/SHA256SUMS.txt) | Checksums for the full installer, portable ZIP, preview and [original command-line updater](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-windows-x64.exe). |
+## Install on Windows x64
 
-The Windows binaries are unsigned. Before running a download, use PowerShell's `Get-FileHash` to verify its SHA-256. Fix 1 has a separate checksum linked above.
+**Codex Pets 0.0.1** comes in one file, `codex-pets-0.0.1-full-windows-x64.exe`. It includes Electron, the launcher and all animations. No administrator privileges are required. The installer is unsigned. In PowerShell, run the following command from your download folder and compare the result with the SHA-256 supplied for the file.
 
-**First install** — Run the installer or extract the ZIP. Double-click **CodexPets.exe** and select **Yes** to start and stop the pets with Codex. Run the launcher again and select **No** to remove the login shortcut.
+```powershell
+Get-FileHash .\codex-pets-0.0.1-full-windows-x64.exe -Algorithm SHA256
+```
 
-**Upgrading from 0.0.1** — Close the pets panel and double-click **Updater Fix 1**. Check the installation path and select **Yes** to update. Select **No** to choose a different copy. If the file picker opens, select the installed `CodexPets.exe`. Wait for **Update complete** or **Already up to date**. See the [update guide](docs/windows.md#updates-and-removal) for backups and removal.
+Double-click the installer and confirm the destination, `%LOCALAPPDATA%\codex-pets-0.0.1`. Choose how to start the pets from the folder that opens.
+
+| Mode | Start | Exit |
+| --- | --- | --- |
+| Manual | Double-click `App\PetRoom.exe` to show the pets immediately. | Right-click a pet and select 退出桌角小队. |
+| Follow Codex | Run `CodexPets.exe`, choose **Yes** and open Codex Desktop. | The pets exit with Codex. Run the launcher again and choose **No** to stop following. |
+
+Run one copy at a time. See the [Windows guide](docs/windows.md) for custom paths, backups and removal, or [build the installer from source](CONTRIBUTING.md#windows-builds).
 
 ## Follow local and remote tasks together
 
 Leave `mode` set to `auto` in `pet.config.json` and open workspaces in Codex Desktop as usual. Codex manages remote connections. No extra SSH login, Node.js installation or hooks are required. Right-click a pet to check the connection and see how many local and remote tasks are running. The bell shows recent alerts. Answer questions and approve actions in Codex.
 
-**SSH configuration change in v0.0.2** — A saved `sshHost` is ignored in `auto` mode. If you need the previous independent SSH connection, set `mode` to `observer` and keep your SSH alias. Local monitoring stays active.
+For a separate SSH connection to a specific host, set `mode` to `observer` and put your SSH alias in `sshHost`. Local monitoring stays active. The default `auto` mode ignores `sshHost`.
 
 Desktop's internal stream may change across versions. Broadcasts can contain conversation content. The pets keep lifecycle metadata and optional short titles, and also check the local turn index read-only. Set `sessionTitles` to `false` to hide titles. See the [Windows guide](docs/windows.md) for limitations and optional SSH mode.
 

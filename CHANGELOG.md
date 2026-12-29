@@ -1,24 +1,15 @@
-# Changelog · 版本记录
+# Codex Pets 0.0.1
 
-## 0.0.2
+## 简体中文
 
-**Updater Fix 1** adds a Windows file picker, installation confirmation and a persistent result dialog. It also corrects the app version after a partial upgrade. The original downloads and their checksums are unchanged.
+- GPT 白龙、Claude 橘子和 DeepSeek 大肥鱼各有独立的窗口、性格、作息和提醒动作。每只宠物提供 34 个通用动作和 46 个专属动作，支持独立点播和「各显身手」同屏表演。
+- 播放器在下一段动画的首帧就绪后平滑切换。闲时散步和自动碎碎念可以分别开关。
+- 默认同时跟踪 Codex 桌面应用中的本机和远程任务。完成一轮时显示绿色气泡，等待回答或审批时显示黄色气泡。
+- Windows x64 完整安装包包含启动器、Electron 和全部动画。支持手动启动和跟随 Codex 自动启停。参见[安装与使用](docs/windows.zh-CN.md)。
 
-**更新包 Fix 1** 支持双击选择安装位置，确认后更新，结果窗口会保留到手动关闭。已用原更新包升级的用户可直接运行它修复应用版本号。原附件及其校验值保持不变。
+## English
 
-- Follow local and remote Codex Desktop conversations together. In `auto`, a saved SSH alias no longer starts a separate connection. Use `observer` for independent SSH.
-- Give each pet its own idle preferences, work gestures, wake-up line, pace and reactions. Show profiles and task sources in the control panel.
-- Support upgrades from 0.0.1 while retaining configuration, positions and preferences.
-
-默认同时观察 Codex 桌面应用的本机与远程任务。`auto` 忽略已保存的 SSH 别名，需要单独连接时使用 `observer`。三只宠物拥有不同的动作偏好、工作习惯、台词和节奏。控制面板新增性格和任务来源。支持从 0.0.1 保留配置更新。
-
-## 0.0.1
-
-First public release of codex-pets. 首个公开版本。
-
-- Three independently draggable pets with 34 actions each, optional roaming and idle chatter.
-- Speech bubbles for completed turns, blocking input and approvals.
-- Read-only observation of remote Codex sessions over SSH and an optional plugin for local hooks.
-- Windows x64 installer, portable ZIP, client updater, offline HTML preview and SHA-256 checksums.
-
-三只宠物均可独立拖动，每只提供 34 种动作，支持闲时散步和碎碎念。任务完成、待回答和待审批时以气泡提醒。支持 SSH 远程只读模式和可选的本机 Hooks。提供 Windows x64 安装程序、便携包、更新器、离线预览和校验文件。
+- GPT, Claude and DeepSeek have independent windows, personalities, routines and alert gestures. Each pet has 34 shared actions and 46 exclusive actions. Pick a single action or let all three perform their own solos.
+- The player blends poses once the next clip’s first frame is ready. Idle chatter and roaming can be turned on or off separately.
+- Local and remote tasks in Codex Desktop share one activity view. Green bubbles signal completion. Yellow bubbles indicate a pending question or approval.
+- The Windows x64 installer includes Electron, the launcher and all animations. Start manually or let the pets follow Codex. See the [Windows guide](docs/windows.md).
