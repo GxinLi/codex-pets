@@ -6,6 +6,10 @@
   <title>桌角小队 · Codex Pet</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="room.css">
+  <script defer src="rig/props.js"></script>
+  <script defer src="rig/dragon.js"></script>
+  <script defer src="rig/orange.js"></script>
+  <script defer src="rig/whale.js"></script>
   <script defer src="rig/actions.js"></script>
   <script defer src="room.js"></script>
   <script defer src="rig/atlas.js"></script>
@@ -34,8 +38,9 @@
     </section>
     <div class="panels">
       <section class="panel acts">
-        <div class="heading"><h2>动作点播</h2>
+        <div class="heading"><h2>动作点播</h2><span id="actionCount"></span>
           <div class="spacer"></div>
+          <button id="solo" title="每只宠物随机表演自己的专属动作">各显身手</button>
           <button id="speak"><svg viewBox="0 0 24 24"><path d="M4 17C-2 7 9 0 17 5c8 5 3 16-9 14l-5 2zM8 11h.1M12 11h.1M16 11h.1"/></svg>碎碎念</button>
         </div>
         <div id="targets" role="group" aria-label="点播对象"></div>

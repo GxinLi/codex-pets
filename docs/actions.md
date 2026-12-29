@@ -17,9 +17,21 @@
 
 使用已有动作时，修改设定后重启即可。手动点播仍然可以选所有动作。运行 `npm test` 验证动作名称、优先级和行为，再用 `npm run build:preview` 刷新独立 HTML。
 
+## 专属动作
+
+「全体」列出 34 个通用动作。选择单只宠物时，前三个分类另外提供 16、15、15 个专属动作。点击「各显身手」，每只选中的宠物都会从自己的专属动作中抽一个。睡着的成员继续睡觉，任务提醒仍优先。
+
+| 宠物 | 专属分类 | 示例 |
+| --- | --- | --- |
+| [白龙](../plugins/codex-pet/public/rig/dragon.js) | 创意工坊、星际漫游、魔法舞台 | 调色盘、发射火箭、礼帽变兔 |
+| [橘子](../plugins/codex-pet/public/rig/orange.js) | 手作时光、四季花园、故事茶会 | 绣小雏菊、等小蜗牛、沏红茶 |
+| [大肥鱼](../plugins/codex-pet/public/rig/whale.js) | 解谜实验、深海寻踪、潮汐游戏 | 牛顿摆、跟水母漂、踩浪板 |
+
+专属动作由角色文件注册，关联原画、时长、缩略图时刻、关节运动和道具绘制。[绘制工具](../plugins/codex-pet/public/rig/props.js) 的原点为画布上的 `(160, 180)`，`joint` 可跟踪原画图层上的接触点。使用 `keysFor(id)` 取得该角色的动作和缩略图顺序。新增文件名应在全部角色中唯一。
+
 ## 添加一个动作
 
-在 [actions.js](../plugins/codex-pet/public/rig/actions.js) 的 `return Object.freeze(catalog)` 之前增加一个 `add` 调用。示例让角色左右倾身，并在右上方画一颗起伏的星星。
+在 [actions.js](../plugins/codex-pet/public/rig/actions.js) 的 `add('garden', …)` 调用之前增加一个通用动作。示例让角色左右倾身，并在右上方画一颗起伏的星星。
 
 ```js
 add('stargaze','看星星',4.4,.25,'nature',(p,{r})=>{

@@ -66,7 +66,7 @@ async function exportAll(){
   const queue=[]
   for(const id of Object.keys(motion.models)){
     const draw=await character(id)
-    for(const name of Object.keys(motion.lengths)){
+    for(const name of motion.keysFor(id)){
       if(process.argv[2]&&process.argv[2]!==id||process.argv[3]&&!process.argv.slice(3).includes(name))continue
       queue.push(()=>clip(id,name,draw))
     }

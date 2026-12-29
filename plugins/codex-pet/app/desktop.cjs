@@ -1,7 +1,7 @@
 'use strict'
 const { app, BrowserWindow, Menu, Tray, screen, shell, ipcMain, nativeImage, dialog } = require('electron')
 const { create, save, read, publicDir, runtimeDir } = require('./server.cjs')
-const { cast, ids, actions, catalog, sizes, choices, sizeFor } = require('../public/room.js')
+const { cast, ids, actions, catalog, keysFor, groupsFor, sizes, choices, sizeFor } = require('../public/room.js')
 const { ownerAlive } = require('./follow.cjs')
 const {settings}=require('./config.cjs')
 const path = require('node:path')
@@ -89,9 +89,9 @@ function menu(id) {
     list.push(
       {label:cast[id].model+' · '+cast[id].name+' · '+cast[id].trait,enabled:false},
       {label:'听一句碎碎念',enabled:!sleeping,click:cmd('chatter')},
-      {label:'动作点播',enabled:!sleeping,submenu:Object.entries({quiet:'日常',nature:'小风景',lively:'活泼',manual:'表情和工作'}).map(([group,label])=>({
-        label,submenu:Object.entries(actions).filter(([key])=>catalog[key].group===group).map(([key,text])=>({
-          label:key==='special'?cast[id].special:text,click:cmd('play',key)
+      {label:'动作点播',enabled:!sleeping,submenu:Object.entries(groupsFor(id)).map(([group,label])=>({
+        label,submenu:keysFor(id).filter(key=>catalog[key].group===group).map(key=>({
+          label:key==='special'?cast[id].special:actions[key],click:cmd('play',key)
         }))
       }))},
       {label:sleeping?'叫醒':'睡觉',click:cmd(sleeping?'wake':'sleep')},

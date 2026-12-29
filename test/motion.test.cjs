@@ -3,7 +3,7 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
-const {ids,actions}=require('../plugins/codex-pet/public/room.js')
+const {ids,actions,keysFor}=require('../plugins/codex-pet/public/room.js')
 const atlas=require('../plugins/codex-pet/public/rig/atlas.js')
 const {sample,models,player,lengths}=require('../plugins/codex-pet/public/rig/motion.js')
 const pub=path.resolve(__dirname,'../plugins/codex-pet/public')
@@ -40,7 +40,7 @@ test('lossless RGBA atlases cover the whole costume and both eyes of every artic
 test('all actions move continuously at 60 Hz and each exported cycle closes',()=>{
   assert(keys.length>=25)
   assert.deepEqual(Object.keys(lengths),keys)
-  for(const id of ids)for(const action of keys){
+  for(const id of ids)for(const action of keysFor(id)){
     const duration=lengths[action],count=duration*60
     let prev
     const start=sample(id,action,0,0)
@@ -67,7 +67,7 @@ test('a repeated event preserves time and new events can interrupt a moving pose
     active.set('work',.72)
     assert.deepEqual(active.frame(1).pose,sample(id,'work',1))
     let time=1
-    for(const action of keys){
+    for(const action of keysFor(id)){
       const before=active.frame(time)
       active.set(action,time)
       assert.deepEqual(active.frame(time),before)
@@ -75,7 +75,7 @@ test('a repeated event preserves time and new events can interrupt a moving pose
       assert.notDeepEqual(active.frame(time).pose,before.pose)
     }
     const last=active.frame(time+1)
-    assert.equal(last.name,keys.at(-1))
+    assert.equal(last.name,keysFor(id).at(-1))
     assert.equal(last.amount,1)
   }
 })
@@ -94,7 +94,7 @@ test('feet alternate and remain stationary relative to the moving floor during s
 
 test('live panel, offline HTML and transparent windows all load the same renderer',()=>{
   const offline=require('../scripts/preview.cjs').assemble()
-  for(const name of ['actions','atlas','motion','skin','render','stage']){
+  for(const name of ['props','dragon','orange','whale','actions','atlas','motion','skin','render','stage']){
     const script='rig/'+name+'.js'
     for(const page of ['index.html','pet.html']){
       assert(fs.readFileSync(path.join(pub,page),'utf8').includes('src="'+script+'"'))
@@ -117,7 +117,7 @@ test('turning around blends the gait and the gaze without a jump',()=>{
 })
 test('both links have fixed spatial lengths and the cuff stays on the forearm',()=>{
   const {arm}=require('../plugins/codex-pet/public/rig/motion.js')
-  for(const id of ids)for(const key of keys)for(const side of [-1,1]){
+  for(const id of ids)for(const key of keysFor(id))for(const side of [-1,1]){
     const [upper,lower]=id==='deepseek'?[27,34]:[26,32]
     let prev
     for(let i=0;i<=Math.round(60*lengths[key]);i++){
@@ -184,4 +184,14 @@ test('task gestures settle once and repeated snapshots keep the bubble without r
     clock.now+=600;context.frame(clock.now)
     assert.equal(context.key,'idle')
   }
+})
+
+test('one-way paths stay at their destination when a tick arrives late',()=>{
+  const actor=player('gpt','rocket')
+  const end=lengths.rocket+.12
+  const before=actor.frame(end)
+  assert(before.pose.phase>.99)
+  actor.set('idle',end)
+  assert.deepEqual(actor.frame(end),before)
+  assert.equal(actor.frame(end+1).name,'idle')
 })

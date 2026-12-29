@@ -9,7 +9,7 @@ const PetMotion=(()=>{
   const bell=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
   const loop=x=>x-Math.floor(x)
   const blink=(t,at)=>bell(t,at,at+.071,at+.115,at+.224)
-  const catalog=typeof module==='undefined'?PetActions:require('./actions.js')
+  const {catalog,keysFor}=typeof module==='undefined'?PetActions:require('./actions.js')
   const values=field=>Object.fromEntries(Object.entries(catalog).map(([key,a])=>[key,a[field]]))
   const lengths=values('seconds'),stills=values('still')
   const models={
@@ -24,7 +24,7 @@ const PetMotion=(()=>{
     const baseBlink=blink(loop(ambient/5+m.step)*5,1.35)+blink(loop(ambient/5+m.step)*5,4.26)
     // Origin at the underside of the chin. Wrist depth z controls foreshortening.
     const p={
-      held:0,swingL:.018*breath,swingR:.018*sin(life-.6),dx:1.7*sway,dy:0,lean:.016*sway,breath:1.7*sin(life*2),
+      reachL:0,reachR:0,held:0,swingL:.018*breath,swingR:.018*sin(life-.6),dx:1.7*sway,dy:0,lean:.016*sway,breath:1.7*sin(life*2),
       tilt:.039*sin(life-.23),nod:1.6*sin(life*2-.6),turn:.045*sway,
       lid:baseBlink,smile:0,mouth:0,gaze:sin(life+.8),look:0,
       hair:.029*sin(life-.65),flare:.011*cos(life*2),skirt:.009*sin(life-.75),
@@ -268,7 +268,10 @@ const PetMotion=(()=>{
     }
     function frame(now){
       const age=max(0,now-origin)
-      const target=sample(id,current,age,now)
+      // An end-of-action snapshot may arrive slightly late. Hold the last
+      // position of a one-way path (e.g. a rocket) through its handover.
+      const repeat=current==='idle'||current==='walk'||current==='sleep'
+      const target=sample(id,current,repeat?age:min(age,lengths[current]-1e-5),now)
       if(current==='walk'){
         const d=direction(now)
         for(const k of ['stride','leftLeg','rightLeg','leftToe','rightToe','lean','turn','gaze','tilt','hair','skirt','leftHand','rightHand'])target[k]*=d
@@ -292,17 +295,17 @@ const PetMotion=(()=>{
       // previous particle effects when the next loop starts at zero.
       pose.phase=leaving?from.pose.phase:target.phase
       return {pose,name:leaving?from.name:current,
-        amount:leaving?from.amount*(1-2*k):2*k-1}
+        amount:leaving?from.amount*(1-ease(2*age/span)):ease(2*age/span-1)}
     }
     function set(name,now){
-      if(!Object.hasOwn(lengths,name)||name===current) return
+      if(!Object.hasOwn(lengths,name)||catalog[name].owner&&catalog[name].owner!==id||name===current) return
       from=frame(now)
-      span=(name==='sleep'||current==='sleep')?.55:name==='done'?.26:.38
+      span=(name==='sleep'||current==='sleep')?.84:name==='done'?.38:.62
       current=name
       origin=now
     }
     return {frame,set,face}
   }
-  return {models,lengths,stills,catalog,sample,arm,mix,ease,bell,loop,player}
+  return {models,lengths,stills,catalog,keysFor,sample,arm,mix,ease,bell,loop,player}
 })()
 if(typeof module!=='undefined') module.exports=PetMotion

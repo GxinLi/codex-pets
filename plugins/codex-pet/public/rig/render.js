@@ -209,7 +209,11 @@ const PetRender=(()=>{
         [[83,155,95,143,111,148,121,161,144,175,143,199,111,180,100,173,85,166],[188,175,214,154,233,143,252,157,242,168,225,178,187,201]]
       )
       arms.forEach((poly,j)=>add(j?'right':'left',pick(136,131,138)+j*pick(48,39,53),idle?pick(198,187,205):pick(166,156,176),poly,
-        (p,t)=>[0,0,(j?1:-1)*(idle?.034*sin(t-.53):up?.066*sin(2*t-.45):.078*sin(2*t+.84*j))]))
+        (p,t)=>{
+          const swing=idle?.034*sin(t-.53):up?.066*sin(2*t-.45):.078*sin(2*t+.84*j)
+          const reach=j?p.reachR:p.reachL
+          return [0,0,(j?1:-1)*(swing+reach)]
+        }))
     }
     return r
   }
@@ -536,10 +540,9 @@ const PetRender=(()=>{
       c.putImageData(data,0,0)
       return {plate,pivot:(a+b)/2-left,bottom:bottom-270,offset:ankle-(a+b)/2}
     })
-    return (c,p,[dx,dy])=>{
+    return (c,p)=>{
       const dir=r.role===1?-1:1,sign=p.stride<0?-1:1
       const base=160+.911*(hip-160)*sign*dir
-      c.save();c.translate(dx,dy)
       for(let i=0;i<2;i++){
         const side=i?'right':'left'
         const {plate,pivot,bottom,offset}=plates[dir<0?1-i:i]
@@ -554,7 +557,6 @@ const PetRender=(()=>{
         c.drawImage(plate,-pivot,-bottom)
         c.restore()
       }
-      c.restore()
     }
   }
   function make(id,image){
@@ -634,25 +636,65 @@ const PetRender=(()=>{
       }
       return source.get(key)
     }
+    // Resolve both poses at the current joint positions. Align the eyes
+    // before exchanging the drawings, keeping props attached to their rig.
+    // The temporary surfaces are only touched during a change of artwork.
+    let plate,blend
     function draw(c,p,name,amount=1){
-      const key=poses[name]||'idle'
-      // Dip through a single drawing change. Never morph the profile to
-      // the front view or superimpose two faces during a handover.
-      const active=get(amount<.5?'idle':key)
-      const frame=skin.frame(active,p,name,amount,key),loc=frame.loc
+      const key=catalog[name].art||poses[name]||'idle'
+      const active=get(amount>0?key:'idle')
+      const frame=skin.frame(active,p,name)
+      if(amount<=0)return paint(c,p,'idle',0,active,frame)
+      if(amount>=1||key==='idle')return paint(c,p,name,amount,active,frame)
+      const rest=get('idle'),neutral=skin.frame(rest,p,'idle')
+      const [x,y]=neutral.loc(rest.cx,rest.cy)
+      const [u,v]=frame.loc(active.cx,active.cy)
+      const dx=max(-24,min(24,u-x)),dy=max(-6,min(32,v-y))
+      plate??=canvas(320,320).getContext('2d')
+      blend??=canvas(320,320).getContext('2d')
+      blend.clearRect(0,0,320,320)
+      const face=ease((amount-.34)/.32)
+      function layer(r,f,action,weight,eyeWeight,tx,ty){
+        plate.clearRect(0,0,320,320)
+        paint(plate,p,action,1,r,f)
+        // Pass the expression from one drawing to the other faster than
+        // the costume. Both masks have the same centre in scene space.
+        const cx=x+amount*dx-tx,cy=y+amount*min(6,dy)-ty
+        const mask=plate.createRadialGradient(cx,cy,42,cx,cy,86)
+        mask.addColorStop(0,'rgba(0,0,0,'+eyeWeight+')')
+        mask.addColorStop(1,'rgba(0,0,0,'+weight+')')
+        plate.save()
+        plate.globalCompositeOperation='destination-in'
+        plate.fillStyle=mask
+        plate.fillRect(0,0,320,320)
+        plate.restore()
+        blend.drawImage(plate.canvas,tx,ty)
+      }
+      // Add premultiplied samples on a transparent surface. Two source-over
+      // draws at 50% would make opaque areas 25% transparent every time.
+      blend.globalCompositeOperation='lighter'
+      layer(rest,neutral,'idle',1-amount,1-face,amount*dx,amount*min(6,dy))
+      layer(active,frame,name,amount,face,(amount-1)*dx,(amount-1)*dy)
+      c.drawImage(blend.canvas,0,0)
+    }
+    function paint(c,p,name,amount,active,frame){
+      const {loc}=frame
       const extra=catalog[name]
       c.save()
       c.lineJoin=c.lineCap='round'
       function paintExtra(){
         if(!extra.paint||!amount)return
         c.save();c.globalAlpha*=amount
-        c.translate(160+.91*p.dx,304-.91*(305-m.neck-p.dy-p.breath-p.sit*(isFish?16:20)))
-        c.scale(.91,.91);c.rotate(p.lean)
-        extra.paint(c,{id,n:p.phase,r:p.phase*tau,p,star,line,oval,circle})
+        if(extra.owner)c.translate(160,180)
+        else {
+          c.translate(160+.91*p.dx,304-.91*(305-m.neck-p.dy-p.breath-p.sit*(isFish?16:20)))
+          c.scale(.91,.91);c.rotate(p.lean)
+        }
+        extra.paint(c,{id,n:p.phase,r:p.phase*tau,p,star,line,oval,circle,loc})
         c.restore()
       }
       if(extra.behind)paintExtra()
-      if(active.shoes)active.shoes(c,p,frame.offset)
+      if(active.shoes)active.shoes(c,p)
       if(active.key==='paint'){
         // Draw the other end of the same straight shaft behind the hand.
         const {a,b,angle}=brushLine(active,loc,p)
@@ -664,14 +706,16 @@ const PetRender=(()=>{
         const x=active.xl-21,y=min(active.yl,active.yr)-19
         const w=active.xr-active.xl+42,h=abs(active.yr-active.yl)+38
         eyelids(active,p,get('shut'),scratch)
+        // Filtered edge samples must not pick up the previous pose’s eyelid.
+        painter.clearRect(x-2,y-2,w+4,h+4)
         painter.putImageData(picture,0,0,x,y,w,h)
         ctx.drawImage(surface,x,y,w,h,x,y,w,h)
       }:null
       skin.draw(c,active,frame,lids)
-      if(amount>=.5){
+      if(amount>0){
         c.save()
-        details(c,active,loc,p,name)
-        c.globalAlpha*=ease((amount-.5)/.5)
+        details(c,active,loc,p,extra.art||name)
+        c.globalAlpha*=amount
         c.translate(160+.91*p.dx,304-.91*(305-m.neck-p.dy-p.breath))
         c.scale(.91,.91);c.rotate(p.lean)
         const n=p.phase,r=n*tau

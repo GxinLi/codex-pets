@@ -6,7 +6,7 @@ const PetActions=(()=>{
   const catalog={}
   function add(key,label,seconds,still,group,pose,paint){
     if(!/^[a-z][a-z0-9-]*$/.test(key)||['walk-left','sleep-loop'].includes(key)||Object.hasOwn(catalog,key)||
-       !['quiet','lively','nature','manual'].includes(group)||
+       !['quiet','lively','nature','manual','studio','world','stage'].includes(group)||
        !(seconds>=1&&Number.isInteger(seconds*30)&&still>0&&still<1))throw Error('Invalid action '+key)
     return catalog[key]={label,seconds,still,group,pose,paint}
   }
@@ -203,6 +203,18 @@ const PetActions=(()=>{
     p.look=2.4;p.gaze=2.6;p.smile=bell(n,.58,.7,.84,.96)
     p.tilt+=.09*sin(r-.5);p.tail+=.23*tend;p.fin+=.16*p.smile
   })
-  return Object.freeze(catalog)
+  const [props,dragon,orange,whale]=typeof module==='undefined'
+    ?[PetProps,DragonActions,OrangeActions,WhaleActions]
+    :[require('./props.js'),require('./dragon.js'),require('./orange.js'),require('./whale.js')]
+  for(const [owner,register] of Object.entries({gpt:dragon,claude:orange,deepseek:whale})){
+    register((group,key,label,art,seconds,still,pose,illustrate)=>{
+      const entry=add(key,label,seconds,still,group,pose,(c,frame)=>illustrate(props(c,frame),frame.r,frame.n))
+      entry.owner=owner
+      entry.art=art
+    },props.score)
+  }
+  // The same order indexes the contact sheets and the action picker.
+  const keysFor=id=>Object.keys(catalog).filter(k=>!catalog[k].owner||catalog[k].owner===id)
+  return {catalog:Object.freeze(catalog),keysFor}
 })()
 if(typeof module!=='undefined')module.exports=PetActions

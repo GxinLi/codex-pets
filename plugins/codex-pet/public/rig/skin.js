@@ -104,29 +104,13 @@ const PetSkin=(()=>{
   }
   // Rigid transforms for each cutout. Project attachment points through
   // the exact same matrices used by drawImage, including the parent.
-  function frame(r,p,name,amount=1,target=r.key){
+  function frame(r,p,name){
     const base=body(r,p,name)
-    let dx=0,dy=0
-    if(target!=='idle'&&amount>0&&amount<1){
-      const centre=key=>{
-        const [l,t,h,b]=eyes[key][r.role]
-        return [(l+h)/2,(t+b)/2]
-      }
-      const [x,y]=centre('idle'),[u,v]=centre(target)
-      const k=r.key==='idle'?amount:amount-1
-      // Lead the change of pose with the eyes. Translate the entire scene,
-      // including the props. Keep enough clearance at the soles and horns.
-      const facing=target==='walk'&&((r.id==='claude')!==(p.stride<0))?-1:1
-      dx=k*max(-26,min(26,160+(u-160)*facing-x))*(r.key==='idle'?1:facing)
-      dy=8*amount*(1-amount)+k*max(-14,min(14,v-y))
-    }
-    base.x+=dx;base.y+=dy
     const transforms={body:base}
     for(const piece of r.parts){
       const [x,y,angle]=piece.motion(p,2*Math.PI*p.phase,name)
       const local=pivot(piece.x,piece.y,x,y,angle)
-      if(piece.fixed){local.x+=dx;local.y+=dy;transforms[piece.label]=local}
-      else transforms[piece.label]=compose(base,local)
+      transforms[piece.label]=piece.fixed?local:compose(base,local)
     }
     const flip=r.key==='walk'&&((r.id==='claude')!==(p.stride<0))
     const horizontal=flip?-.911:.911
@@ -134,7 +118,7 @@ const PetSkin=(()=>{
       const [u,v]=point(transforms[label]||base,x,y)
       return [160+(u-160)*horizontal,304+(v-305)*.911]
     }
-    return {loc,transforms,horizontal,offset:[dx*horizontal,dy*.911]}
+    return {loc,transforms,horizontal}
   }
   // Scan-convert a contour just once. The original outlines, not a grid
   // of independently moving vertices, determine the visible piece.

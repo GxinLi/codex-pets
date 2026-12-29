@@ -3,7 +3,7 @@
 const PetStage=(()=>{
   const textures=new Map(), actors=new WeakMap()
   const seconds=()=>performance.now()/1000
-  const tiles=new Map(),keys=Object.keys(PetMotion.stills)
+  const tiles=new Map()
   function showTile(canvas,obj){
     const {id,action}=obj
     if(!tiles.has(id)){
@@ -13,7 +13,7 @@ const PetStage=(()=>{
     }
     tiles.get(id).then(image=>{
       if(actors.get(canvas)!==obj||obj.action!==action)return
-      const n=keys.indexOf(action),size=image.naturalWidth/6
+      const n=PetMotion.keysFor(id).indexOf(action),size=image.naturalWidth/6
       canvas.width=canvas.height=size
       canvas.getContext('2d').drawImage(image,n%6*size,Math.floor(n/6)*size,size,size,0,0,size,size)
     }).catch(()=>{tiles.delete(id);canvas.dataset.playback='unavailable'})
@@ -37,24 +37,33 @@ const PetStage=(()=>{
       canvas.after(v)
       return v
     })
-    let front,seq=0,desired='',timeout,closed=false,checked=false
+    let front,seq=0,desired='',timeout,closed=false,checked=false,fade,queued
     function unload(v){
       v.onended=v.onerror=v.onplaying=null
       if(v.pendingFrame!=null)v.cancelVideoFrameCallback?.(v.pendingFrame)
       v.pendingFrame=null
-      v.pause();v.style.opacity='0'
+      v.pause();v.style.opacity='0';v.style.mixBlendMode=''
       if(!v.hasAttribute('src'))return
       v.removeAttribute('src');v.load()
     }
+    function reset(){
+      seq++;clearTimeout(timeout)
+      if(fade!=null)cancelAnimationFrame(fade)
+      fade=queued=front=null;desired=''
+      layers.forEach(unload)
+    }
     function close(){
       if(closed)return
-      closed=true;seq++;clearTimeout(timeout)
+      closed=true;reset()
       document.removeEventListener('visibilitychange',visibility)
-      for(const v of layers){unload(v);v.remove()}
+      for(const v of layers)v.remove()
       canvas.style.opacity=''
     }
     function request(next=obj.action){
       if(closed||document.hidden)return
+      // During a handover both decoders own visible frames. Coalesce
+      // further requests until we have a spare surface again.
+      if(fade!=null){queued=next;return}
       const key=next==='walk'&&obj.sign<0?'walk-left':next==='sleep'&&obj.asleep?'sleep-loop':next
       if(key===desired)return
       desired=key
@@ -80,9 +89,25 @@ const PetStage=(()=>{
         clearTimeout(timeout)
         const old=front
         front=v
-        canvas.style.opacity='0';v.style.opacity='1'
+        canvas.style.opacity='0'
         canvas.dataset.playback='webm'
-        if(old)unload(old)
+        if(!old){v.style.opacity='1';return}
+        // Use complementary opacity in an isolated additive group. Keep
+        // the old decoder alive until the last composited frame.
+        const start=performance.now()
+        old.style.mixBlendMode=v.style.mixBlendMode='plus-lighter'
+        function advance(ms){
+          if(!current())return
+          const k=PetMotion.ease((ms-start)/200)
+          old.style.opacity=String(1-k)
+          v.style.opacity=String(k)
+          if(k<1){fade=requestAnimationFrame(advance);return}
+          fade=null
+          unload(old)
+          v.style.mixBlendMode=''
+          if(queued){const last=queued;queued=null;request(last)}
+        }
+        fade=requestAnimationFrame(advance)
       }
       v.onerror=failed
       // A random gesture plays through once. Match the next idle breath to
@@ -107,8 +132,7 @@ const PetStage=(()=>{
       if(document.hidden){
         // A decoder can retain surfaces even when paused. A hidden tab must
         // not hit the startup timeout and silently switch to software paint.
-        seq++;clearTimeout(timeout);front=null;desired=''
-        for(const v of layers)unload(v)
+        reset()
       }else request(seconds()>=obj.settleAt?'idle':obj.action)
     }
     document.addEventListener('visibilitychange',visibility)
@@ -122,6 +146,8 @@ const PetStage=(()=>{
     actors.delete(canvas)
   }
   function play(canvas,id,name,thumbnail=false,restMs=0,asleep=false,phase=''){
+    const action=PetMotion.catalog[name]
+    if(!action||action.owner&&action.owner!==id)return
     const old=actors.get(canvas)
     const now=seconds()
     // A task cue gets one gesture. Keep the text readable without looping

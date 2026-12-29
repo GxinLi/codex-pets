@@ -9,10 +9,10 @@ const data = (file,mime='image/webp') => 'data:'+mime+';base64,'+fs.readFileSync
 const {createCanvas}=require('@napi-rs/canvas')
 const sharp=require('sharp')
 const {character,motion}=require('./export.cjs')
-// One small sheet per character replaces 34 live canvas renders in the picker.
+// One small sheet per character replaces live canvas renders in the picker.
 // The order follows the action registry, including third-party additions.
 async function thumbnails(id){
-  const draw=await character(id),keys=Object.keys(motion.stills)
+  const draw=await character(id),keys=motion.keysFor(id)
   const side=96,cols=6
   const image=createCanvas(cols*side,Math.ceil(keys.length/cols)*side)
   const c=image.getContext('2d')

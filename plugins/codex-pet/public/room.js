@@ -8,9 +8,11 @@ const PetRoom = (() => {
     gpt: {
       name:'白龙', model:'GPT', special:'拉小提琴', color:'#72618c',
       trait:'爱尝鲜', bio:'灵感来得快，画完草图就想换把小提琴试试。',
-      rest:[3000,3900], favorites:['paint','plane','music','dance','balloon','special'],
-      focus:['work','think','paint'], ask:'ask', done:'done', wake:['wave','醒啦！今天试哪种新玩法？'],
+      rest:[4400,5300], favorites:['paint','plane','music','dance','balloon','special','rocket','robot','palette','crane','juggle','wand'],
+      focus:['work','think','paint','palette','constellation'], ask:'ask', done:'done', wake:['wave','醒啦！今天试哪种新玩法？'],
       lines:[
+        ['rocket','倒数三秒，把草稿送上天！'], ['robot','小助手也想要个小助手。'],
+        ['crane','这只纸鹤要飞去哪一页？'], ['palette','今天的灵感是葡萄紫。'],
         ['paint','一个点子，先画三个版本！'], ['plane','草稿折成飞机，看看谁飞得远。'],
         ['special','要把刚才的灵感拉给你听吗？'], ['wave','我有个主意，借我半分钟！'],
         ['dance','换个节拍，说不定就想通了。'], ['balloon','这个点子好轻，快抓住它！'],
@@ -21,9 +23,11 @@ const PetRoom = (() => {
     claude: {
       name:'橘子', model:'Claude', special:'指挥', color:'#a35123',
       trait:'细腻耐心', bio:'喜欢慢慢读，替你留着书签和一杯热茶。',
-      rest:[5000,6100], favorites:['read','tea','kitten','garden','petals','breeze'],
-      focus:['read','tea','work'], ask:'peek', done:'bow', wake:['stretch','书签还在，接着读吧。'],
+      rest:[5500,6500], favorites:['read','tea','kitten','garden','petals','breeze','embroider','quill','snail','bookmark','pour','cat-nap'],
+      focus:['read','tea','work','quill','bookbind'], ask:'peek', done:'bow', wake:['stretch','书签还在，接着读吧。'],
       lines:[
+        ['snail','等一等，小蜗牛也快到啦。'], ['quill','这里添一个逗号，读着就顺了。'],
+        ['embroider','一针一瓣，快绣成一朵了。'], ['pour','先喝口热茶，我替你看着。'],
         ['read','翻到哪一页了？我来夹朵花。'], ['tea','橘子茶还热着，来一口？'],
         ['garden','这一行慢慢写，花也在慢慢开。'], ['kitten','小猫睡着了，我们轻一点。'],
         ['petals','这一瓣，刚好当故事的句号。'], ['bow','谢谢你耐心读到最后。'],
@@ -34,9 +38,11 @@ const PetRoom = (() => {
     deepseek: {
       name:'大肥鱼', model:'DeepSeek', special:'吹泡泡', color:'#405883',
       trait:'爱推理', bio:'碰到谜题就潜水，连吐出的泡泡都要再数一遍。',
-      rest:[4000,4900], favorites:['balance','peek','fireflies','puddle','special','butterfly'],
-      focus:['think','balance','peek'], ask:'think', done:'special', wake:['peek','等等，梦里还有个反例！'],
+      rest:[4900,5900], favorites:['balance','peek','fireflies','puddle','special','butterfly','maze','pendulum','school','sonar','shells','abacus'],
+      focus:['think','balance','peek','logic-grid','abacus','sort'], ask:'think', done:'special', wake:['peek','等等，梦里还有个反例！'],
       lines:[
+        ['maze','从出口往回走，会不会更快？'], ['school','一共八条鱼。等等，我算进去了吗？'],
+        ['pendulum','左边动一下，右边就知道了。'], ['shells','按颜色排完，再按大小排一遍。'],
         ['balance','左右各放一个假设，看看哪边沉。'], ['special','三个泡泡破了俩……再数一遍。'],
         ['think','先别揭底，我想倒着推一次。'], ['peek','咦？这个边界条件藏得够深。'],
         ['fireflies','一闪，两闪……它们有规律吗？'], ['puddle','水深多少？先拿尾巴量量。'],
@@ -46,8 +52,16 @@ const PetRoom = (() => {
     }
   }
   const ids = Object.keys(cast)
-  const catalog=typeof module==='undefined'?PetActions:require('./rig/actions.js')
+  const {catalog,keysFor}=typeof module==='undefined'?PetActions:require('./rig/actions.js')
   const actions=Object.fromEntries(Object.entries(catalog).map(([key,a])=>[key,a.label]))
+  const shared={quiet:'日常',nature:'小风景',lively:'活泼',manual:'表情和工作'}
+  const themes={
+    gpt:{studio:'创意工坊',world:'星际漫游',stage:'魔法舞台'},
+    claude:{studio:'手作时光',world:'四季花园',stage:'故事茶会'},
+    deepseek:{studio:'解谜实验',world:'深海寻踪',stage:'潮汐游戏'}
+  }
+  const groupsFor=id=>({...themes[id],...shared})
+  const solos=Object.fromEntries(ids.map(id=>[id,keysFor(id).filter(k=>catalog[k].owner)]))
   // Keep accepting the original relay protocol, but only two events can speak.
   const phases = new Set(['think','work','edit','run','compact','ask','done','interrupt','end'])
   const signals = {ask:'需要你输入或确认', done:'本轮已完成'}
@@ -150,7 +164,7 @@ const PetRoom = (() => {
         return
       }
       const fresh=!a.bag.length
-      if(fresh)a.bag=Object.keys(idleMs).filter(k=>this.settings.roam||k!=='walk')
+      if(fresh)a.bag=keysFor(id).filter(k=>idleMs[k]&&(this.settings.roam||k!=='walk'))
       const others=ids.filter(who=>who!==id).map(who=>this.actors[who].extra?.action)
       const unique=a.bag.filter(k=>k!==a.previous&&!others.includes(k)&&(a.previous||k!=='sleep'))
       const choices=unique.length?unique:a.bag.filter(k=>k!==a.previous)
@@ -272,6 +286,7 @@ const PetRoom = (() => {
       else {
         const targets = id === 'all' ? [...s.enabled] : [id]
         if (!targets.every(t => ids.includes(t)) || (type === 'hide' && id === 'all')) return false
+        if(type==='play'&&!keysFor(id).includes(value))return false
         for (const target of targets) {
           const actor = this.actors[target]
           if (type === 'hide' && s.enabled.includes(target) && s.enabled.length > 1) {
@@ -289,7 +304,12 @@ const PetRoom = (() => {
             if (!actor.asleep) this.speak(target)
           } else if (type === 'say' && typeof value === 'string' && value.trim() && value.length <= 80) {
             if (!actor.asleep) this.present(target,'wave',value.trim(),8000,'talk')
-          } else if (type === 'play' && typeof value === 'string' && Object.hasOwn(actions,value)) {
+          } else if (type === 'solo') {
+            if (!actor.asleep) {
+              const key=pick(solos[target].filter(k=>k!==actor.extra?.action))
+              this.present(target,key,'',idleMs[key],'play')
+            }
+          } else if (type === 'play') {
             if (!actor.asleep) this.present(target,value,'',idleMs[value]||catalog[value].seconds*1000,'play')
           } else return false
         }
@@ -325,6 +345,6 @@ const PetRoom = (() => {
       if (changed) this.emit()
     }
   }
-  return { Room, cast, ids, actions, catalog, signals, describe, choices, sizes, sizeFor, idleMs, config }
+  return { Room, cast, ids, actions, catalog, keysFor, groupsFor, signals, describe, choices, sizes, sizeFor, idleMs, config }
 })()
 if (typeof module !== 'undefined') module.exports = PetRoom

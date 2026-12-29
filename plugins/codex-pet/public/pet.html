@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;user-select:none}
 body{margin:0;background:transparent;overflow:hidden;font:14px/1.45 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
-main{display:flex;position:absolute;inset:0;flex-direction:column;justify-content:flex-end;align-items:center}
+main{isolation:isolate;display:flex;position:absolute;inset:0;flex-direction:column;justify-content:flex-end;align-items:center}
 p{position:relative;padding:8px 13px;margin:4px 7px 8px;background:#fffef9;color:#293f38;border-radius:14px;box-shadow:0 3px 9px #1d252731;text-align:center;overflow-wrap:anywhere;max-height:95px;overflow:hidden}
 p:empty{display:none}
 p{white-space:pre-line;text-wrap:balance}
@@ -18,7 +18,11 @@ canvas{display:block;-webkit-user-drag:none;cursor:grab;touch-action:none;flex:n
 canvas:active{cursor:grabbing}
 video{position:absolute;left:50%;bottom:0;translate:-50% 0;width:var(--size);height:var(--size);object-fit:contain;pointer-events:none}
 </style>
-<script defer src="rig/actions.js"></script>
+<script defer src="rig/props.js"></script>
+  <script defer src="rig/dragon.js"></script>
+  <script defer src="rig/orange.js"></script>
+  <script defer src="rig/whale.js"></script>
+  <script defer src="rig/actions.js"></script>
   <script defer src="rig/atlas.js"></script>
   <script defer src="rig/motion.js"></script>
   <script defer src="rig/skin.js"></script>

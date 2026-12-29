@@ -2,10 +2,10 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
-const {ids,actions}=require('../plugins/codex-pet/public/room.js')
+const {ids,keysFor}=require('../plugins/codex-pet/public/room.js')
 function checkClips(plugin){
   const folder=path.join(plugin,'public/clips')
-  const expected=ids.flatMap(id=>[...Object.keys(actions),'walk-left','sleep-loop'].map(k=>path.join(id,k+'.webm')))
+  const expected=ids.flatMap(id=>[...keysFor(id),'walk-left','sleep-loop'].map(k=>path.join(id,k+'.webm')))
   const actual=fs.readdirSync(folder,{recursive:true}).filter(file=>file.endsWith('.webm'))
   assert.deepEqual(actual.sort(),expected.sort(),'Use npm run build:clips before packaging')
 }

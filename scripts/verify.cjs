@@ -2,7 +2,7 @@
 const sharp=require('sharp')
 const assert=require('node:assert/strict')
 const {spawnSync}=require('node:child_process')
-const {ids,actions}=require('../plugins/codex-pet/public/room.js')
+const {ids,keysFor}=require('../plugins/codex-pet/public/room.js')
 const {lengths}=require('../plugins/codex-pet/public/rig/motion.js')
 const pixels=320*320
 function decode(args,limit){
@@ -39,7 +39,7 @@ function checkAlpha(buf,frames,file,rgba=false){
 async function check(){
   let frames=0,total=0
   for(const id of ids){
-    for(const name of Object.keys(actions)){
+    for(const name of keysFor(id)){
       const key=id+'/'+name,count=Math.round(lengths[name]*30)
       const file='art/exports/webp/'+key+'.webp'
       const video='art/webm/'+key+'.webm'

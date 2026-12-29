@@ -49,6 +49,8 @@ i{display:inline-block;width:8px;height:8px;background:#bc9146;border-radius:50%
 .panel,.popup{background:#fff;border:1px solid var(--line);border-radius:21px;box-shadow:0 2px 4px #29361c03}
 .panel{padding:22px 24px}
 .heading{min-height:35px}
+#actionCount{font-size:12px;color:var(--mute);margin-left:10px}
+#solo{color:var(--pine);font-size:14px;margin-right:6px}
 #speak{color:var(--pine);background:var(--fog);font-size:14px}
 .text{color:var(--mute);font-size:13px;padding-right:3px}
 #targets{gap:7px;margin:14px 0 16px;flex-wrap:wrap}
@@ -58,8 +60,8 @@ i{display:inline-block;width:8px;height:8px;background:#bc9146;border-radius:50%
 #monitor{gap:12px}
 #monitor span:first-child{white-space:nowrap}
 #source{color:var(--mute);text-align:right;font-size:13px}
-#categories{display:flex;gap:5px;margin:0 0 14px;border-bottom:1px solid var(--line)}
-#categories button{font-size:13px;color:var(--mute);border-radius:0;border-bottom:2px solid transparent;padding:7px 11px 10px}
+#categories{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+#categories button{font-size:13px;color:var(--mute);border-radius:0;border-bottom:2px solid transparent;padding:7px 9px 10px}
 #categories button[aria-pressed=true]{color:var(--pine);border-color:var(--pine);font-weight:700}
 #categories button:hover{color:var(--pine)}
 #actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -101,6 +103,8 @@ footer{font-size:12px;color:var(--mute);text-align:center;margin:19px 0 25px}
   h1{font-size:19px;gap:7px}h1 img{width:34px;height:34px}
   #connection{font-size:11px}#connection span{display:none}
   .primary{font-size:13px;padding:10px}.icon{width:35px;height:35px}
+  #actionCount{display:none}
+  #solo,#speak{font-size:12px;margin-right:0;padding:7px}
   #categories{gap:2px}#categories button{padding:6px 4px 8px;font-size:12px;flex:1;white-space:nowrap}
   #actions{grid-template-columns:repeat(3,1fr);gap:7px}
   #actions canvas{width:56px;height:56px}

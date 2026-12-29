@@ -1,5 +1,5 @@
 'use strict'
-const {Room,cast,ids,actions,catalog,describe,sizes,sizeFor} = PetRoom
+const {Room,cast,ids,actions,catalog,keysFor,groupsFor,describe,sizes,sizeFor} = PetRoom
 const $ = id => document.getElementById(id)
 const offline = !!window.framesByPath || location.protocol === 'file:'
 const petNodes = {}
@@ -56,14 +56,34 @@ function choose(id) {
   $('personality').textContent=selected==='all'
     ?show.map(who=>cast[who].name+' · '+cast[who].trait).join('　')
     :cast[id].name+' · '+cast[id].trait+'　'+cast[id].bio
-  for (const [index,b] of Array.from($('actions').children).entries()) {
-    const key = b.dataset.action, sprite = b.firstChild
-    const who = show[index%show.length]
-    PetStage.play(sprite,who,key,true)
-    b.lastChild.textContent = key==='special' && selected!=='all' ? cast[who].special : actions[key]
+  const keys=keysFor(id),groups=groupsFor(id)
+  $('actionCount').textContent=id==='all'
+    ?'每只 '+keysFor(show[0]).length+' 个 · 全体通用 '+keys.length+' 个'
+    :keys.length+' 个动作 · '+keys.filter(k=>catalog[k].owner).length+' 个专属'
+  const tabs=$('categories'),grid=$('actions')
+  const last=tabs.querySelector('[aria-pressed=true]')?.dataset.group
+  tabs.replaceChildren()
+  function display(group){
+    for(const tab of tabs.children)tab.setAttribute('aria-pressed',tab.dataset.group===group)
+    grid.replaceChildren()
+    for(const [i,key] of keys.filter(k=>catalog[k].group===group).entries()){
+      const who=show[i%show.length]
+      const label=key==='special'&&id!=='all'?cast[who].special:actions[key]
+      const b=button(grid,label,()=>{ if(playable())act('play',id,key) })
+      b.dataset.action=key
+      const sprite=document.createElement('canvas')
+      sprite.setAttribute('aria-hidden','true')
+      b.prepend(sprite)
+      PetStage.play(sprite,who,key,true)
+    }
+    highlight()
   }
+  for(const [group,label] of Object.entries(groups)){
+    const tab=button(tabs,label,()=>display(group))
+    tab.dataset.group=group
+  }
+  display(last&&groups[last]&&!groupsFor('all')[last]?last:Object.keys(groups)[0])
   syncSize()
-  highlight()
 }
 function syncSize(){
   const who=targets()
@@ -221,21 +241,7 @@ function init(){
     })
     toggle.title='显示 / 隐藏 '+cast[id].model
   }
-  for(const [key,label] of Object.entries(actions)){
-    const btn=button($('actions'),label,()=>{ if(playable()) act('play',selected,key) })
-    const sprite=document.createElement('canvas')
-    sprite.setAttribute('aria-hidden','true')
-    btn.prepend(sprite)
-    btn.dataset.action=key
-  }
-  for(const [group,label] of Object.entries({quiet:'日常',nature:'小风景',lively:'活泼',manual:'表情和工作'})){
-    const tab=button($('categories'),label,()=>{
-      for(const el of $('categories').children)el.setAttribute('aria-pressed',el===tab)
-      for(const el of $('actions').children)el.hidden=catalog[el.dataset.action].group!==group
-    })
-    tab.dataset.group=group
-  }
-  $('categories').firstChild.click()
+  $('solo').onclick=()=>{if(playable())act('solo')}
   sizes.forEach((px,i)=>{button($('sizes'),['小','中','大'][i],()=>act('size',selected,px)).dataset.px=px})
   $('speak').onclick=()=>{if(playable()) act('chatter')}
   $('roam').onchange=e=>act('roam',null,e.target.checked)

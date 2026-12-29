@@ -2,12 +2,12 @@
 const assert=require('node:assert/strict')
 const path=require('node:path')
 const {spawnSync}=require('node:child_process')
-const {folder,actions,rate,size,seconds}=require('./clips.cjs')
+const {folder,clipsFor,rate,size,seconds}=require('./clips.cjs')
 const {models}=require('../plugins/codex-pet/public/rig/motion.js')
 const pixels=size*size,bytes=pixels*5/2
 let files=0,total=0
 for(const id in models){
-  for(const action of actions){
+  for(const action of clipsFor(id)){
     const file=path.join(folder,id,action+'.webm'),count=Math.round(rate(action)*seconds(action))
     const dec=spawnSync(process.env.FFMPEG_BIN||'ffmpeg',['-loglevel','error','-filter_threads','1',
       '-threads','2','-c:v','libvpx-vp9','-i',file,'-pix_fmt','yuva420p','-vsync','0','-f','rawvideo','pipe:1'],

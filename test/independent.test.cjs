@@ -1,7 +1,7 @@
 'use strict'
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-const {Room,ids,idleMs,sizeFor,config}=require('../plugins/codex-pet/public/room.js')
+const {Room,ids,idleMs,keysFor,sizeFor,config}=require('../plugins/codex-pet/public/room.js')
 const {lengths}=require('../plugins/codex-pet/public/rig/motion.js')
 const {reduceHook}=require('../plugins/codex-pet/hooks/relay.cjs')
 
@@ -9,10 +9,10 @@ test('staggered idle decks cover all gestures without repeats in each pet',()=>{
   let now=0
   const room=new Room({roam:true,interval:0},()=>{},()=>now)
   const seen=Object.fromEntries(ids.map(id=>[id,[]]))
-  const pool=Object.keys(idleMs)
+  const pool=keysFor(ids[0]).filter(k=>idleMs[k])
   assert(pool.filter(key=>key!=='walk').length>=25)
   for(const k of pool)assert.equal(idleMs[k],lengths[k]*1000*(k==='walk'?4:1))
-  for(;now<pool.length*24000;now+=100){
+  for(;now<pool.length*28000;now+=100){
     room.tick()
     for(const id of ids){
       const a=room.actors[id]
@@ -22,6 +22,9 @@ test('staggered idle decks cover all gestures without repeats in each pet',()=>{
   }
   for(const id of ids){
     const a=seen[id].map(e=>e.action)
+    const valid=keysFor(id).filter(k=>idleMs[k])
+    assert.equal(valid.length,pool.length)
+    assert(a.every(key=>valid.includes(key)))
     assert(a.length>=pool.length*2)
     for(let i=0;i+pool.length<=a.length;i+=pool.length){
       assert.equal(new Set(a.slice(i,i+pool.length)).size,pool.length)

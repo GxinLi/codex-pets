@@ -15,15 +15,14 @@ function model(id,key){
   return bind(skin.rig(id,key,atlas[id][key]))
 }
 test('all painted layers keep their scale, angles and handedness throughout every desktop frame',()=>{
-  const {animator,seconds,rate,actions:clips}=require('../scripts/clips.cjs')
-  for(const id of ids)for(const name of clips){
+  const {animator,seconds,rate,clipsFor}=require('../scripts/clips.cjs')
+  for(const id of ids)for(const name of clipsFor(id)){
     const sample=animator(id,name),count=Math.round(rate(name)*seconds(name))
-    const neutral=model(id,'idle')
-    const key=poses[sample(.5).name]||'idle',active=model(id,key)
+    const actionName=sample(.5).name
+    const r=model(id,motion.catalog[actionName].art||poses[actionName]||'idle')
     for(let i=0;i<=count;i++){
-      const {name:action,pose:p,amount}=sample(i/count)
-      const r=amount<.5?neutral:active
-      const {transforms,loc,horizontal}=skin.frame(r,p,action,amount,key)
+      const {name:action,pose:p}=sample(i/count)
+      const {transforms,loc,horizontal}=skin.frame(r,p,action)
       assert.equal(Math.abs(horizontal),.911)
       assert.equal(Object.keys(transforms).length,r.parts.length+1)
       for(const [label,T] of Object.entries(transforms)){
