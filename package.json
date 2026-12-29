@@ -1,6 +1,6 @@
 {
   "name": "codex-pets",
-  "version": "0.0.2",
+  "version": "0.0.1",
   "private": true,
   "description": "独立活动的 Codex 桌宠，支持本机与远程任务气泡 / Independent desktop companions for Codex",
   "scripts": {
@@ -13,6 +13,7 @@
     "build:art": "node scripts/art.cjs && npm run build:rig && npm run build:preview && npm run export && npm run build:clips",
     "build:preview": "node scripts/preview.cjs",
     "build:windows": "node scripts/pack-windows.cjs",
+    "build:installer": "node scripts/pack-windows.cjs --installer",
     "build:update": "node scripts/pack-update.cjs",
     "build:rig": "node scripts/bind.cjs",
     "export": "node scripts/export.cjs && node scripts/gallery.cjs && node scripts/alerts.cjs && node scripts/idle-demo.cjs && node scripts/showcase.cjs",

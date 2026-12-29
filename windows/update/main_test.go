@@ -25,7 +25,16 @@ func check(t *testing.T, file, want string) {
 	}
 }
 
+// Exercise upgrading a public installation even when building the first version.
+func testNextVersion(t *testing.T) {
+	t.Helper()
+	original := version
+	t.Cleanup(func() { version = original })
+	version = "0.0.2"
+}
+
 func TestPatch(t *testing.T) {
+	testNextVersion(t)
 	files := payload
 	if len(files) == 0 {
 		files = map[string]string{"public/room.js": "new room", "public/rig/motion.js": "new rig"}
@@ -123,6 +132,11 @@ func TestDiscovery(t *testing.T) {
 	if detect("", empty) != "" {
 		t.Fatal("unexpected installation")
 	}
+	versioned := filepath.Join(root, "codex-pets-"+version)
+	install(t, versioned)
+	if detect("", empty) != versioned {
+		t.Fatal("versioned installation was not found")
+	}
 	first := filepath.Join(root, "codex-pets")
 	second := filepath.Join(root, "CodexPets")
 	other := filepath.Join(root, "我的 Codex Pets")
@@ -155,6 +169,7 @@ func (ui *testDialogs) notify(message string, failed bool) {
 }
 
 func TestInteractiveUpdate(t *testing.T) {
+	testNextVersion(t)
 	base := filepath.Join(t.TempDir(), "Custom Folder")
 	install(t, base)
 	oldPayload := payload
@@ -193,6 +208,7 @@ func TestInteractiveUpdate(t *testing.T) {
 }
 
 func TestRollbackOnManifestFailure(t *testing.T) {
+	testNextVersion(t)
 	base := t.TempDir()
 	install(t, base)
 	backup, stage := filepath.Join(base, "backup"), filepath.Join(base, "stage")

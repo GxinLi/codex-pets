@@ -10,7 +10,8 @@ const root=path.resolve(__dirname,'..')
 process.chdir(root)
 const pkg=require('../package.json')
 const version=pkg.dependencies.electron
-const zipfile=path.resolve(process.argv[2]||'.work/electron/electron-v'+version+'-win32-x64.zip')
+const installer=process.argv[2]==='--installer'
+const zipfile=path.resolve(process.argv[installer?3:2]||'.work/electron/electron-v'+version+'-win32-x64.zip')
 const hash=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 assert.equal(version,'45.8.2','update the official release checksum before changing Electron')
 assert.equal(hash(zipfile),'995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3','Unexpected Electron distribution')
@@ -53,7 +54,15 @@ fs.copyFileSync(golicense,path.join(tmp,'LICENSE-Go.txt'))
 const fresh=path.join(tmp,'package.zip')
 exec('zip',['-q','-r','-5',fresh,'CodexPets.exe','pet.config.json','START-HERE.txt','README.md','README.zh-CN.md','LICENSE','ASSETS.md','LICENSE-Go.txt','App'],{cwd:tmp})
 exec('unzip',['-tqq',fresh])
-fs.renameSync(fresh,out)
-fs.writeFileSync(out+'.sha256',hash(out)+'  '+path.basename(out)+'\n')
-console.log(path.relative(root,out),fs.statSync(out).size,'bytes')
-fs.rmSync(tmp,{recursive:true})
+try{
+  if(installer){
+    const file=require('./pack-release.cjs').buildInstaller(fresh)
+    console.log(hash(file)+'  '+path.basename(file))
+  }else{
+    fs.renameSync(fresh,out)
+    fs.writeFileSync(out+'.sha256',hash(out)+'  '+path.basename(out)+'\n')
+    console.log(path.relative(root,out),fs.statSync(out).size,'bytes')
+  }
+}finally{
+  fs.rmSync(tmp,{recursive:true,force:true})
+}

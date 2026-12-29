@@ -1,21 +1,28 @@
-# Codex Pets on Windows
+# Codex Pets 0.0.1 on Windows
 
-[简体中文](windows.zh-CN.md) · [Project](https://github.com/GxinLi/codex-pets) · [Downloads](https://github.com/GxinLi/codex-pets/releases/latest)
+[简体中文](windows.zh-CN.md) · [Project](https://github.com/GxinLi/codex-pets)
 
 ## Install on Windows x64
 
-1. Use **codex-pets-0.0.2-windows-x64.exe** and its matching checksums. This unsigned, self-contained installer includes the launcher, Electron and pet animations. Compare the SHA-256 printed by `Get-FileHash .\codex-pets-0.0.2-windows-x64.exe` with `SHA256SUMS.txt` before running it.
-2. Double-click to confirm installation under `%LOCALAPPDATA%\codex-pets`. You may instead specify a **new directory** in PowerShell.
+The full installer, `codex-pets-0.0.1-full-windows-x64.exe`, includes Electron, the launcher and all animations. It runs without administrator privileges. The installer is unsigned. Run this command in PowerShell from your download folder and compare the result with the SHA-256 supplied for the file.
 
 ```powershell
-.\codex-pets-0.0.2-windows-x64.exe 'D:\codex-pets'
+Get-FileHash .\codex-pets-0.0.1-full-windows-x64.exe -Algorithm SHA256
 ```
 
-The installer opens the new folder. It leaves existing folders untouched. The portable ZIP contains the same files. Extract it in full if you prefer manual installation. Keep `CodexPets.exe`, `pet.config.json` and `App` together. No administrator privileges are required.
+1. Double-click the installer and confirm the destination, `%LOCALAPPDATA%\codex-pets-0.0.1`. The installer opens that folder when it finishes.
+2. **To start manually**, open the `App` folder and double-click `PetRoom.exe`. This leaves your login shortcuts unchanged. If pets are already running, right-click a pet and quit that session first.
+3. Right-click a pet and choose 打开控制面板. Select one pet in 动作点播 to see all 80 actions. Select 全体 (all), then 各显身手 (individual solos) to see all three perform together.
+
+The installer leaves existing folders untouched. To choose a different location, specify a **new directory** in PowerShell.
+
+```powershell
+.\codex-pets-0.0.1-full-windows-x64.exe 'D:\CodexPetsTrial'
+```
 
 ## Follow local and remote work together
 
-1. Double-click **CodexPets.exe** and select **Yes**. A login shortcut starts a small watcher. The pets follow the Codex desktop app and exit when you quit it.
+1. **To follow Codex automatically**, quit any manual session, run `CodexPets.exe` in the installation folder and select **Yes**. A login shortcut starts a small watcher. The pets appear when you open Codex Desktop and exit when you quit it.
 2. Keep `"mode": "auto"`. Open local and remote conversations in Codex as usual. No SSH alias, port forwarding, extra runtime, CLI or hook setup is required.
 3. Start a turn locally and another in a remote project. Right-click a pet or open the control panel. While both run, look for `本机 1 · 远程 1`. A green bubble signals completion and yellow means an answer or approval is needed. The bell lists sources. Respond in Codex.
 
@@ -48,27 +55,30 @@ The current desktop menus and speech bubbles use Simplified Chinese.
 | Drag a pet | Move only that pet. Its position is saved. |
 | Click | Hear a line or wake a sleeping pet. |
 | Right-click → 打开控制面板 | Open the local control panel. Use 模拟任务 to preview alerts and the bell to see recent events. |
-| 动作点播 / 同屏成员 | Play an animation or choose which pets are visible. Keep at least one enabled. |
+| 动作点播 / 同屏成员 | Select one pet to see its exclusive actions. Choose 各显身手 for a different solo per selected pet. Keep at least one pet enabled. |
 | 大小 / 自动碎碎念 / 空闲时散步 | Set size, idle chatter frequency and roaming. |
 | 全部归位 / 重新连接 | Reset positions or reconnect to the current task source. |
-| 退出到下次启动 Codex | Close the pets until the next Codex launch. |
+| 退出到下次启动 Codex / 退出桌角小队 | Close all pets. |
 
 Close the panel when finished to release its video decoders. Thinking and ordinary tool calls do not trigger alert bubbles.
 
-## Updates and removal
+## Settings, backups and removal
 
-1. Close the pets panel and download [Updater Fix 1](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe). Run `Get-FileHash .\codex-pets-0.0.2-update-fix1-windows-x64.exe` in PowerShell in the download folder and compare it with the [separate SHA-256 checksum](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe.sha256).
-2. Double-click the updater. Confirm the installation path with **Yes** or select **No** to change it. If the file picker opens, select the installed `CodexPets.exe`. You can also put the updater next to the launcher before running it.
-3. Wait for **Update complete** or **Already up to date**. If the original updater closed immediately or left version 0.0.1 in the app manifest, run Fix 1 directly. No uninstall is needed. Save the path and error message if the update fails.
+| File in the installation folder | Contents |
+| --- | --- |
+| `pet.config.json` | Connection mode, SSH alias and session title preference |
+| `.runtime\settings.json` | Enabled pets, sizes, roaming and chatter preferences |
+| `.runtime\positions.json` | Each pet’s desktop position |
 
-The updater supports 0.0.1 and pre-release builds 1.2.0 through 1.6.0. It updates the plugin and artwork, synchronizes the public app version and preserves the launcher, Electron, `pet.config.json` and preferences. The launcher may still display its original wording. Changed files are backed up under `.runtime\backup-before-0.0.2-*`. Automatic following resumes if previously enabled.
+Quit the pets before copying these files to a safe place. Skip files that have not been created yet. To restore your preferences, copy the files back to the same relative paths before launching the pets.
 
-- To stop following, run `CodexPets.exe` again and select **No**. This removes the login shortcut. Wait a few seconds, then delete the folder if you want to remove the application and its settings.
-- Only if you registered the optional local plugin, run `codex plugin remove codex-pets@codex-pets` followed by `codex plugin marketplace remove codex-pets` on that machine.
+- **To stop following**, run `CodexPets.exe` and select **No**. This removes the login shortcut. The pets and watcher exit within a few seconds. For a manual session, right-click a pet and select 退出桌角小队.
+- **To uninstall**, stop following and quit the pets, then delete the installation folder. This also removes any preferences stored there.
+- If you registered the optional local plugin, run `codex plugin remove codex-pets@codex-pets` followed by `codex plugin marketplace remove codex-pets` on that machine.
 
 ## Troubleshooting
 
-- No pets visible? Fully exit and reopen the Codex desktop app. Confirm the entire distribution is extracted. Select Yes in the launcher and use the tray menu to reset positions.
+- No pets visible? Check that the `App` folder is beside the launcher. For a manual session, run `App\PetRoom.exe`. For automatic startup, make sure Codex Desktop is running. Use the tray menu to reset positions.
 - If the app connection is pending, open the conversation and try 重新连接. Internal interfaces may change. Some versions may only expose local turns. Outages, large snapshots, chats without broadcasts and brief transitions can cause missed alerts. For independent SSH, see compatibility modes above.
 - The simulator checks display only. For a real alert test, finish a new task or make a real request that stays pending for several seconds.
-- Already following from another folder? Run the previous launcher and choose No before enabling the new one.
+- Already following from another folder? Run `CodexPets.exe` in that folder and choose **No** first.

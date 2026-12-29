@@ -18,7 +18,7 @@ func extract(z *zip.Reader, dest string) error {
 		return errors.New("expected an absolute destination path")
 	}
 	if _, err := os.Lstat(dest); err == nil {
-		return fmt.Errorf("folder already exists, use the update package or a new path / 目录已存在，请使用更新包或新路径\n%s", dest)
+		return fmt.Errorf("folder already exists, choose a new path / 目录已存在，请指定新目录\n%s", dest)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

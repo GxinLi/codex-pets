@@ -1,6 +1,6 @@
 {
   "name": "codex-pets",
-  "version": "0.0.2",
+  "version": "0.0.1",
   "description": "桌角小队的可选 Hooks 通道。默认直接观察 Codex 桌面应用，本机和远程会话无需此插件。",
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",

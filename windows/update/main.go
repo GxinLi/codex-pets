@@ -19,7 +19,7 @@ import (
 
 // Populated in the temporary build directory by scripts/pack-update.cjs.
 var payload map[string]string
-var version = "0.0.2"
+var version = "0.0.1"
 
 func launcher(base string) string { return filepath.Join(base, "CodexPets.exe") }
 func app(base string) string      { return filepath.Join(base, "App", "resources", "app") }
@@ -80,7 +80,7 @@ func detect(exe string, shortcut func() string) string {
 	home, _ := os.UserHomeDir()
 	var fallback string
 	for _, parent := range []string{os.Getenv("LOCALAPPDATA"), home} {
-		for _, name := range []string{"codex-pets", "CodexPets"} {
+		for _, name := range []string{"codex-pets-" + version, "codex-pets", "CodexPets"} {
 			base := filepath.Join(parent, name)
 			if !valid(base) {
 				continue
@@ -359,7 +359,7 @@ func run(args []string, ui dialogs, shortcut func() string) int {
 		fmt.Fprintln(os.Stderr, "Update failed:", err)
 		if ui != nil {
 			ui.notify("Update failed / 更新失败\n"+base+"\n\n"+err.Error()+
-				"\n\nClose the pets panel and check that the installation folder is writable.\n请关闭桌宠控制面板，确认选择了可写的旧版安装目录。", true)
+				"\n\nClose the pets panel and check that the installation folder is writable.\n请关闭桌宠控制面板，确认选择了可写的安装目录。", true)
 		}
 		return 1
 	}

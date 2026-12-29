@@ -153,7 +153,7 @@ func run() error {
 	if len(os.Args) == 2 && os.Args[1] == "--watch" {
 		return watch(base, flag)
 	}
-	msg := "让三只桌宠跟随本机 Codex 启动和退出吗？\n\n是  ·  在当前用户的启动文件夹添加登录快捷方式，启用轻量检测程序。桌宠默认通过 Codex 桌面应用同时观察本机和远程任务，无需另连 SSH。\n\n桌面广播可能包含对话内容。桌宠仅提取任务状态、标识及可选短标题，也会只读检查本机轮次元数据。旧版独立 SSH 连接仅在手动选择兼容模式并配置主机后启用。\n\n否  ·  取消跟随并移除快捷方式。\n取消  ·  保持当前设置。"
+	msg := "让三只桌宠跟随本机 Codex 启动和退出吗？\n\n是  ·  在当前用户的启动文件夹添加登录快捷方式，启用轻量检测程序。桌宠默认通过 Codex 桌面应用同时观察本机和远程任务，无需另连 SSH。\n\n桌面广播可能包含对话内容。桌宠仅提取任务状态、标识及可选短标题，也会只读检查本机轮次元数据。独立 SSH 连接仅在手动选择兼容模式并配置主机后启用。\n\n否  ·  取消跟随并移除快捷方式。\n取消  ·  保持当前设置。"
 	choice := prompt(msg, 3|0x20)
 	if choice != 6 && choice != 7 {
 		return nil
@@ -175,7 +175,7 @@ func run() error {
 		return err
 	}
 	if err := shortcut(exe, false); err != nil {
-		return fmt.Errorf("无法创建启动快捷方式。请检查 Windows PowerShell 或在旧目录先取消跟随")
+		return fmt.Errorf("无法创建启动快捷方式。请检查 Windows PowerShell 或先在已开启跟随的目录中取消跟随")
 	}
 	if err := os.WriteFile(flag, []byte("enabled"), 0600); err != nil {
 		return err
