@@ -7,7 +7,9 @@ const {execFileSync}=require('node:child_process')
 const {createHash}=require('node:crypto')
 process.chdir(path.resolve(__dirname,'..'))
 const {name,version}=require('../package.json')
-const out=path.resolve('dist',name+'-'+version+'-update-windows-x64.exe')
+const revision=process.argv[2]||''
+if(process.argv.length>3||(revision&&!/^fix[1-9]\d*$/.test(revision)))throw new Error('Usage: npm run build:update -- [fix1]')
+const out=path.resolve('dist',name+'-'+version+'-update'+(revision?'-'+revision:'')+'-windows-x64.exe')
 fs.mkdirSync('dist',{recursive:true})
 fs.mkdirSync('.work',{recursive:true})
 const cwd=fs.mkdtempSync(path.resolve('.work/update-'))
@@ -30,8 +32,12 @@ try{
   ].join('\n'))
   go(['test','-count=1','.'])
   if(process.env.TEST_UPDATE==='1')go(['build','-o',path.resolve('.work/test-update'),'.'])
-  go(['build','-trimpath','-ldflags=-s -w -X main.version='+version,'-o',out,'.'],{GOOS:'windows',GOARCH:'amd64',CGO_ENABLED:'0'})
-  const hash=createHash('sha256').update(fs.readFileSync(out)).digest('hex')
+  go(['build','-trimpath','-ldflags=-s -w -H=windowsgui -X main.version='+version,'-o',out,'.'],{GOOS:'windows',GOARCH:'amd64',CGO_ENABLED:'0'})
+  const binary=fs.readFileSync(out)
+  // PE optional header, Subsystem field. Explorer must not launch a console.
+  const optionalHeader=binary.readUInt32LE(0x3c)+24
+  if(binary.readUInt16LE(optionalHeader+68)!==2)throw new Error('Expected a Windows GUI updater')
+  const hash=createHash('sha256').update(binary).digest('hex')
   fs.writeFileSync(out+'.sha256',hash+'  '+path.basename(out)+'\n')
   console.log(path.relative('.',out),fs.statSync(out).size,'bytes',hash)
 }finally{

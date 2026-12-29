@@ -8,11 +8,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"time"
 )
@@ -25,6 +25,10 @@ func launcher(base string) string { return filepath.Join(base, "CodexPets.exe") 
 func app(base string) string      { return filepath.Join(base, "App", "resources", "app") }
 func plugin(base string) string   { return filepath.Join(app(base), "plugins", "codex-pet") }
 
+type manifest struct {
+	Name, Version, Main string
+}
+
 func valid(base string) bool {
 	if !filepath.IsAbs(base) {
 		return false
@@ -36,7 +40,7 @@ func valid(base string) bool {
 		}
 	}
 	raw, err := os.ReadFile(filepath.Join(app(base), "package.json"))
-	var info struct{ Name, Version, Main string }
+	var info manifest
 	if err != nil || json.Unmarshal(raw, &info) != nil || info.Main != "bootstrap.cjs" {
 		return false
 	}
@@ -47,48 +51,49 @@ func valid(base string) bool {
 	return info.Name == "codex-pet-room" && regexp.MustCompile("^1[.][2-6][.]0$").MatchString(info.Version)
 }
 
-func locate(args []string) (string, error) {
-	if len(args) == 1 {
-		base, err := filepath.Abs(args[0])
-		if err == nil && valid(base) {
-			return base, nil
-		}
-		return "", fmt.Errorf("invalid CodexPets folder %q", args[0])
+// A supplied path can be the installation folder or its launcher. Never
+// fall back to a different installation when an explicit path is invalid.
+func installDir(path string) string {
+	if path == "" {
+		return ""
 	}
-	if len(args) > 1 {
-		return "", errors.New("usage: Update-Pets.exe [CodexPets folder]")
+	base, err := filepath.Abs(path)
+	if err != nil {
+		return ""
 	}
-	// The opt-in login shortcut also covers custom installation paths.
-	if runtime.GOOS == "windows" {
-		ps := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-		cmd := "$p=Join-Path ([Environment]::GetFolderPath('Startup')) 'PetRoom-Codex.lnk'; " +
-			"if(Test-Path -LiteralPath $p){$s=New-Object -ComObject WScript.Shell; " +
-			"[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);$s.CreateShortcut($p).TargetPath}"
-		out, err := exec.Command(ps, "-NoProfile", "-NonInteractive", "-Command", cmd).Output()
-		exe := strings.TrimSpace(string(out))
-		if err == nil && strings.EqualFold(filepath.Base(exe), "CodexPets.exe") && valid(filepath.Dir(exe)) {
-			return filepath.Dir(exe), nil
-		}
+	if strings.EqualFold(filepath.Base(base), "CodexPets.exe") {
+		base = filepath.Dir(base)
+	}
+	if valid(base) {
+		return base
+	}
+	return ""
+}
+
+func detect(exe string, shortcut func() string) string {
+	if filepath.IsAbs(exe) && valid(filepath.Dir(exe)) {
+		return filepath.Dir(exe)
+	}
+	if path := shortcut(); strings.EqualFold(filepath.Base(path), "CodexPets.exe") && valid(filepath.Dir(path)) {
+		return filepath.Dir(path)
 	}
 	home, _ := os.UserHomeDir()
 	var fallback string
 	for _, parent := range []string{os.Getenv("LOCALAPPDATA"), home} {
-		base := filepath.Join(parent, "codex-pets")
-		if !valid(base) {
-			base = filepath.Join(parent, "CodexPets")
+		for _, name := range []string{"codex-pets", "CodexPets"} {
+			base := filepath.Join(parent, name)
+			if !valid(base) {
+				continue
+			}
+			if _, err := os.Stat(filepath.Join(base, ".runtime", "follow")); err == nil {
+				return base
+			}
+			if fallback == "" {
+				fallback = base
+			}
 		}
-		if !valid(base) {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(base, ".runtime", "follow")); err == nil {
-			return base, nil
-		}
-		fallback = base
 	}
-	if fallback != "" {
-		return fallback, nil
-	}
-	return "", errors.New("cannot find CodexPets. Run Update-Pets.exe with the folder containing CodexPets.exe")
+	return fallback
 }
 
 func resume(base string) error {
@@ -100,82 +105,110 @@ func resume(base string) error {
 	return cmd.Process.Release()
 }
 
-func apply(base string, files map[string]string, delay time.Duration, restart func(string) error) (err error) {
+type change struct {
+	rel, dst      string
+	before, after []byte
+}
+
+func changes(base string, files map[string]string) ([]change, error) {
+	var list []change
+	for rel, content := range files {
+		if !filepath.IsLocal(rel) {
+			return nil, errors.New("invalid patch path")
+		}
+		dst := filepath.Join(plugin(base), rel)
+		info, err := os.Lstat(dst)
+		if os.IsNotExist(err) && rel != "public/room.js" {
+			// Older clients have no video directory or title reader.
+			list = append(list, change{rel, dst, nil, []byte(content)})
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("expected regular file %s", dst)
+		}
+		data, err := os.ReadFile(dst)
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.Equal(data, []byte(content)) {
+			list = append(list, change{rel, dst, data, []byte(content)})
+		}
+	}
+	// Commit the public app version last, even if the original updater
+	// already replaced all plugin files. Legacy shells have their own version.
+	path := filepath.Join(app(base), "package.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var pkg map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &pkg); err != nil {
+		return nil, err
+	}
+	if string(pkg["name"]) == `"codex-pets"` && string(pkg["version"]) != `"`+version+`"` {
+		pkg["version"], _ = json.Marshal(version)
+		updated, err := json.MarshalIndent(pkg, "", "  ")
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, change{"app-package.json", path, raw, updated})
+	}
+	return list, nil
+}
+
+func apply(base string, files map[string]string, delay time.Duration, restart func(string) error) (backup string, err error) {
 	if !valid(base) || len(files) == 0 {
-		return errors.New("invalid installation or empty patch")
+		return "", errors.New("invalid installation or empty patch")
 	}
 	dir := filepath.Join(base, ".runtime")
 	if err = os.MkdirAll(dir, 0700); err != nil {
-		return err
+		return "", err
 	}
 	// Share the update lock and follow flag with the 1.4 patcher.
 	lock := filepath.Join(dir, "update-1.4.lock")
 	if err = os.Mkdir(lock, 0700); err != nil {
-		return fmt.Errorf("another update may be running: %w", err)
+		return "", fmt.Errorf("another update may be running / 请确认没有其他更新正在运行\n%w", err)
 	}
 	defer os.Remove(lock)
-	changed := make(map[string][]byte)
-	for rel, content := range files {
-		if !filepath.IsLocal(rel) {
-			return errors.New("invalid patch path")
-		}
-		dst := filepath.Join(plugin(base), rel)
-		info, e := os.Lstat(dst)
-		if os.IsNotExist(e) && rel != "public/room.js" {
-			// Older clients have no video directory or title reader.
-			changed[rel] = nil
-			continue
-		}
-		if e != nil {
-			return e
-		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("expected regular file %s", dst)
-		}
-		data, e := os.ReadFile(dst)
-		if e != nil {
-			return e
-		}
-		if !bytes.Equal(data, []byte(content)) {
-			changed[rel] = data
-		}
-	}
-	if len(changed) == 0 {
-		return nil
+	list, err := changes(base, files)
+	if err != nil || len(list) == 0 {
+		return "", err
 	}
 
-	backup, err := os.MkdirTemp(dir, "backup-before-"+version+"-")
+	backup, err = os.MkdirTemp(dir, "backup-before-"+version+"-")
 	if err != nil {
-		return err
+		return "", err
 	}
 	stage, err := os.MkdirTemp(dir, "stage-"+version+"-")
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer os.RemoveAll(stage)
-	for rel, original := range changed {
+	for _, item := range list {
 		for _, folder := range []string{backup, stage} {
-			if err = os.MkdirAll(filepath.Dir(filepath.Join(folder, rel)), 0700); err != nil {
-				return err
+			if err = os.MkdirAll(filepath.Dir(filepath.Join(folder, item.rel)), 0700); err != nil {
+				return "", err
 			}
 		}
-		if original != nil {
-			if err = os.WriteFile(filepath.Join(backup, rel), original, 0600); err != nil {
-				return err
+		if item.before != nil {
+			if err = os.WriteFile(filepath.Join(backup, item.rel), item.before, 0600); err != nil {
+				return "", err
 			}
 		}
-		if err = os.MkdirAll(filepath.Dir(filepath.Join(plugin(base), rel)), 0700); err != nil {
-			return err
+		if err = os.MkdirAll(filepath.Dir(item.dst), 0700); err != nil {
+			return "", err
 		}
-		if err = os.WriteFile(filepath.Join(stage, rel), []byte(files[rel]), 0600); err != nil {
-			return err
+		if err = os.WriteFile(filepath.Join(stage, item.rel), item.after, 0600); err != nil {
+			return "", err
 		}
 	}
-	fmt.Println("Backup:", backup)
 	flag := filepath.Join(dir, "follow")
 	paused := filepath.Join(dir, "follow.paused-1.4")
 	if _, e := os.Stat(paused); !os.IsNotExist(e) {
-		return errors.New("restore .runtime/follow.paused-1.4 to follow before retrying")
+		return backup, errors.New("restore .runtime/follow.paused-1.4 to follow before retrying / 请先把 .runtime 下的 follow.paused-1.4 改回 follow")
 	}
 	if e := os.Rename(flag, paused); e == nil {
 		defer func() {
@@ -188,33 +221,35 @@ func apply(base string, files map[string]string, delay time.Duration, restart fu
 		// Watcher polls every 1.5 s, the renderer checks its owner every 0.5 s.
 		time.Sleep(delay)
 	} else if !os.IsNotExist(e) {
-		return e
+		return backup, e
 	}
+	return backup, commit(stage, backup, list)
+}
 
-	var done []string
-	for rel := range changed {
-		dst := filepath.Join(plugin(base), rel)
-		if err = os.Rename(filepath.Join(stage, rel), dst); err != nil {
+func commit(stage, backup string, list []change) error {
+	var err error
+	done := 0
+	for _, item := range list {
+		if err = os.Rename(filepath.Join(stage, item.rel), item.dst); err != nil {
 			break
 		}
-		done = append(done, rel)
+		done++
 		var data []byte
-		data, err = os.ReadFile(dst)
+		data, err = os.ReadFile(item.dst)
 		if err != nil {
 			break
 		}
-		if string(data) != files[rel] {
-			err = fmt.Errorf("could not verify %s", rel)
+		if !bytes.Equal(data, item.after) {
+			err = fmt.Errorf("could not verify %s", item.dst)
 			break
 		}
 	}
 	if err != nil {
-		for _, rel := range done {
-			dst := filepath.Join(plugin(base), rel)
-			if changed[rel] == nil {
-				err = errors.Join(err, os.Remove(dst))
+		for _, item := range list[:done] {
+			if item.before == nil {
+				err = errors.Join(err, os.Remove(item.dst))
 			} else {
-				err = errors.Join(err, os.Rename(filepath.Join(backup, rel), dst))
+				err = errors.Join(err, os.Rename(filepath.Join(backup, item.rel), item.dst))
 			}
 		}
 	}
@@ -276,20 +311,70 @@ func connection(base, host string) error {
 	return json.NewEncoder(f).Encode(map[string]any{"mode": "observer", "sshHost": host, "remotePort": 47431, "sessionTitles": true})
 }
 
-func main() {
-	host := flag.String("ssh-host", "", "enable separate SSH observation if no host is configured")
-	flag.Parse()
-	base, err := locate(flag.Args())
+// Windows supplies native dialogs. The headless build exercises the same
+// update path on build hosts and --silent skips all user interaction.
+type dialogs interface {
+	choose(base string) (string, error)
+	notify(text string, failed bool)
+}
+
+func run(args []string, ui dialogs, shortcut func() string) int {
+	flags := flag.NewFlagSet("Update-Pets", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	host := flags.String("ssh-host", "", "enable separate SSH observation if no host is configured")
+	silent := flags.Bool("silent", false, "skip dialogs")
+	err := flags.Parse(args)
+	if *silent {
+		ui = nil
+	}
+	var base, backup string
+	if err != nil || flags.NArg() > 1 {
+		err = errors.New("Usage: Update-Pets.exe [--silent] [--ssh-host alias] [CodexPets folder]")
+	} else if flags.NArg() == 1 {
+		base = installDir(flags.Arg(0))
+		if base == "" {
+			err = fmt.Errorf("invalid Codex Pets installation / 无效的安装目录\n%s", flags.Arg(0))
+		}
+	} else {
+		exe, _ := os.Executable()
+		base = detect(exe, shortcut)
+	}
+	if err == nil && ui != nil {
+		base, err = ui.choose(base)
+		if base == "" && err == nil {
+			return 0 // Cancelled before writing anything.
+		}
+	}
+	if err == nil && base == "" {
+		err = errors.New("cannot find Codex Pets. Specify the folder containing CodexPets.exe")
+	}
 	if err == nil {
 		err = connection(base, *host)
 	}
 	if err == nil {
 		fmt.Println("Updating CodexPets in", base)
-		err = apply(base, payload, 4*time.Second, resume)
+		backup, err = apply(base, payload, 4*time.Second, resume)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Update failed:", err)
-		os.Exit(1)
+		if ui != nil {
+			ui.notify("Update failed / 更新失败\n"+base+"\n\n"+err.Error()+
+				"\n\nClose the pets panel and check that the installation folder is writable.\n请关闭桌宠控制面板，确认选择了可写的旧版安装目录。", true)
+		}
+		return 1
+	}
+	message := "Already up to date / 已是当前版本"
+	if backup != "" {
+		fmt.Println("Backup:", backup)
+		message = "Update complete / 更新完成"
 	}
 	fmt.Println("OK - CodexPets", version)
+	if ui != nil {
+		message += "\nCodex Pets " + version + "\n" + base
+		if backup != "" {
+			message += "\n\nBackup / 备份\n" + backup
+		}
+		ui.notify(message, false)
+	}
+	return 0
 }

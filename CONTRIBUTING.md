@@ -62,6 +62,10 @@ npm run build:source
 
 若系统把 Go 许可证放在单独位置，可以设置 `GO_LICENSE`。`npm run build:release` 会生成便携包、完整安装程序、更新器、离线预览与校验清单，`npm run build:source` 会另建源码包。所有输出位于 `dist/`。构建脚本不会自动上传。
 
+For a supplemental updater, `npm run build:update -- fix1` creates a separately named EXE and its own `.exe.sha256` file. The original updater and `SHA256SUMS.txt` stay unchanged.
+
+补发修复版更新器时，运行 `npm run build:update -- fix1` 可单独生成带 `fix1` 的 EXE 和校验文件，保留原更新包和校验清单。
+
 ## Publishing
 
 For a new release, update `package.json` and its lockfile, the plugin manifest, updater version and compatibility tests, Windows quick start, both guides, README links and changelog. Run the checks and builds above. Commit and tag the tested revision, push to GitHub, then create a draft Release for that tag. Attach the four files listed in `dist/SHA256SUMS.txt` plus the checksum list. Verify the uploaded file sizes and digests before publishing.

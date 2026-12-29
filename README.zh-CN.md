@@ -13,20 +13,16 @@ GPT 白龙、Claude 橘子和 DeepSeek 大肥鱼同时跟踪 Codex 桌面应用�
 | 下载 | 适用场景 |
 | --- | --- |
 | [完整安装包](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.exe) | 首次安装，已包含 Electron 和所有动画 |
-| [更新包](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-windows-x64.exe) | 从 0.0.1 升级，保留配置、宠物位置和偏好 |
+| [更新包 Fix 1](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe) · [单独校验值](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe.sha256) | 从 0.0.1 升级，或修复原更新包闪退、版本号未变的问题。保留配置、位置和偏好 |
 | [便携 ZIP](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.zip) | 完整解压到新目录即可使用 |
 | [离线预览](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-preview.html) | 在浏览器中打开 HTML 文件，体验宠物动作和模拟任务 |
-| [SHA256SUMS.txt](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/SHA256SUMS.txt) | 以上四个文件的 SHA-256 校验值 |
+| [SHA256SUMS.txt](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/SHA256SUMS.txt) | 完整安装包、便携 ZIP、离线预览和[原命令行更新包](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-windows-x64.exe)的校验值 |
 
-Windows 程序尚未签名。运行前请在 PowerShell 中用 `Get-FileHash` 核对下载文件与 `SHA256SUMS.txt` 中对应的校验值。例如，完整安装包可用 `Get-FileHash .\codex-pets-0.0.2-windows-x64.exe` 检查。
+Windows 程序尚未签名。运行前请在 PowerShell 中用 `Get-FileHash` 核对 SHA-256。Fix 1 使用上表中的单独校验文件。
 
 **首次安装**　运行安装程序或完整解压 ZIP。双击 **CodexPets.exe** 选择「是」，桌宠就会跟随 Codex 启停。再次运行启动器并选「否」可取消跟随并移除登录快捷方式。
 
-**从 0.0.1 升级**　关闭控制面板，在下载目录的 PowerShell 中执行以下命令。把示例路径换成包含 `CodexPets.exe` 的实际安装目录。备份与卸载方法见[更新说明](docs/windows.zh-CN.md#更新与卸载)。
-
-```powershell
-.\codex-pets-0.0.2-update-windows-x64.exe 'D:\codex-pets'
-```
+**从 0.0.1 升级**　关闭桌宠控制面板，双击 **更新包 Fix 1**。核对安装路径，选「是」开始更新。路径不对时选「否」，或在弹出的文件选择器中找到原来的 `CodexPets.exe`。等到显示「更新完成」或「已是当前版本」即可。详见[更新与卸载](docs/windows.zh-CN.md#更新与卸载)。
 
 ## 同时跟踪本机和远程任务
 

@@ -57,7 +57,12 @@ Close the panel when finished to release its video decoders. Thinking and ordina
 
 ## Updates and removal
 
-- For an existing compatible install, close the panel and run `.\codex-pets-0.0.2-update-windows-x64.exe 'D:\codex-pets'` in PowerShell with the actual installation folder. This updates the pet plugin and artwork. It preserves the launcher, Electron, `pet.config.json` and `.runtime`, saves changed files under `.runtime\backup-before-0.0.2-*` and resumes following if previously enabled. Wait for `OK - CodexPets 0.0.2`. This update supports 0.0.1 and pre-release builds 1.2.0 through 1.6.0.
+1. Close the pets panel and download [Updater Fix 1](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe). Run `Get-FileHash .\codex-pets-0.0.2-update-fix1-windows-x64.exe` in PowerShell in the download folder and compare it with the [separate SHA-256 checksum](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe.sha256).
+2. Double-click the updater. Confirm the installation path with **Yes** or select **No** to change it. If the file picker opens, select the installed `CodexPets.exe`. You can also put the updater next to the launcher before running it.
+3. Wait for **Update complete** or **Already up to date**. If the original updater closed immediately or left version 0.0.1 in the app manifest, run Fix 1 directly. No uninstall is needed. Save the path and error message if the update fails.
+
+The updater supports 0.0.1 and pre-release builds 1.2.0 through 1.6.0. It updates the plugin and artwork, synchronizes the public app version and preserves the launcher, Electron, `pet.config.json` and preferences. The launcher may still display its original wording. Changed files are backed up under `.runtime\backup-before-0.0.2-*`. Automatic following resumes if previously enabled.
+
 - To stop following, run `CodexPets.exe` again and select **No**. This removes the login shortcut. Wait a few seconds, then delete the folder if you want to remove the application and its settings.
 - Only if you registered the optional local plugin, run `codex plugin remove codex-pets@codex-pets` followed by `codex plugin marketplace remove codex-pets` on that machine.
 

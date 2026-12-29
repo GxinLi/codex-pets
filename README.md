@@ -13,20 +13,16 @@ All three pets have 34 selectable actions. The desktop client plays transparent 
 | Download | When to use it |
 | --- | --- |
 | [Full installer](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.exe) | First installation. Includes Electron and all animations. |
-| [Updater](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-windows-x64.exe) | Upgrade from 0.0.1 and keep your configuration, pet positions and preferences. |
+| [Updater Fix 1](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe) · [Checksum](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe.sha256) | Upgrade from 0.0.1 or repair an earlier update that closed immediately or left the old version number. Keeps your configuration, positions and preferences. |
 | [Portable ZIP](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-windows-x64.zip) | Extract the entire archive to a new folder. |
 | [Offline preview](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-preview.html) | Open the HTML file in a browser to try the pets with simulated tasks. |
-| [SHA256SUMS.txt](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/SHA256SUMS.txt) | SHA-256 checksums for all four files. |
+| [SHA256SUMS.txt](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/SHA256SUMS.txt) | Checksums for the full installer, portable ZIP, preview and [original command-line updater](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-windows-x64.exe). |
 
-The Windows binaries are unsigned. Before running a download, use PowerShell to compare its hash with the matching entry in `SHA256SUMS.txt`, for example `Get-FileHash .\codex-pets-0.0.2-windows-x64.exe`.
+The Windows binaries are unsigned. Before running a download, use PowerShell's `Get-FileHash` to verify its SHA-256. Fix 1 has a separate checksum linked above.
 
 **First install** — Run the installer or extract the ZIP. Double-click **CodexPets.exe** and select **Yes** to start and stop the pets with Codex. Run the launcher again and select **No** to remove the login shortcut.
 
-**Upgrading from 0.0.1** — Close the control panel and run the updater from PowerShell, replacing the example path with the folder containing `CodexPets.exe`. The [update guide](docs/windows.md#updates-and-removal) covers backups and removal.
-
-```powershell
-.\codex-pets-0.0.2-update-windows-x64.exe 'D:\codex-pets'
-```
+**Upgrading from 0.0.1** — Close the pets panel and double-click **Updater Fix 1**. Check the installation path and select **Yes** to update. Select **No** to choose a different copy. If the file picker opens, select the installed `CodexPets.exe`. Wait for **Update complete** or **Already up to date**. See the [update guide](docs/windows.md#updates-and-removal) for backups and removal.
 
 ## Follow local and remote tasks together
 

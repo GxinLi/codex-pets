@@ -55,7 +55,12 @@
 
 ## 更新与卸载
 
-- 已经安装过兼容版本时，关闭控制面板，在 PowerShell 运行 `.\codex-pets-0.0.2-update-windows-x64.exe 'D:\codex-pets'`，将路径换成实际安装目录。更新器替换插件和动画，保留启动器、Electron、`pet.config.json` 和 `.runtime`。改动前的文件保存在 `.runtime\backup-before-0.0.2-*`，已启用的自动跟随会恢复。看到 `OK - CodexPets 0.0.2` 即完成。更新器兼容 0.0.1 及内部预览版 1.2.0 至 1.6.0。
+1. 关闭桌宠控制面板，下载[更新包 Fix 1](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe)。在下载目录打开 PowerShell，运行 `Get-FileHash .\codex-pets-0.0.2-update-fix1-windows-x64.exe`，与[单独的 SHA-256 校验值](https://github.com/GxinLi/codex-pets/releases/download/v0.0.2/codex-pets-0.0.2-update-fix1-windows-x64.exe.sha256)核对。
+2. 双击更新包。自动找到的目录正确时选「是」，需要更换目录时选「否」。如果出现文件选择器，请选旧版安装目录里的 `CodexPets.exe`。也可以把更新包放在它旁边再双击。
+3. 等待「更新完成」或「已是当前版本」。如果原更新包一闪而过或应用版本仍显示 0.0.1，可直接运行 Fix 1，无需卸载。若出现错误，请保留提示中的目录和错误信息。
+
+更新器支持 0.0.1 和内部预览版 1.2.0 至 1.6.0。它更新插件和动画，同步公开版应用的版本号，保留启动器、Electron、`pet.config.json` 和个人偏好。启动器的提示文字可能仍是旧版。改动前的文件保存在 `.runtime\backup-before-0.0.2-*`，原先启用的自动跟随会恢复。
+
 - 再次双击 `CodexPets.exe`，选择「否」即可取消跟随并移除登录快捷方式。等几秒后删除安装目录即可卸载，个人偏好也会一并删除。
 - 只在装过可选本机插件的机器上，依次运行 `codex plugin remove codex-pets@codex-pets` 和 `codex plugin marketplace remove codex-pets`。
 

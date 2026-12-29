@@ -2,6 +2,10 @@
 
 ## 0.0.2
 
+**Updater Fix 1** adds a Windows file picker, installation confirmation and a persistent result dialog. It also corrects the app version after a partial upgrade. The original downloads and their checksums are unchanged.
+
+**更新包 Fix 1** 支持双击选择安装位置，确认后更新，结果窗口会保留到手动关闭。已用原更新包升级的用户可直接运行它修复应用版本号。原附件及其校验值保持不变。
+
 - Follow local and remote Codex Desktop conversations together. In `auto`, a saved SSH alias no longer starts a separate connection. Use `observer` for independent SSH.
 - Give each pet its own idle preferences, work gestures, wake-up line, pace and reactions. Show profiles and task sources in the control panel.
 - Support upgrades from 0.0.1 while retaining configuration, positions and preferences.
