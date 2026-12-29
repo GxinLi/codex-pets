@@ -1,0 +1,60 @@
+// The build script embeds the exact portable ZIP in this executable.
+package main
+
+import (
+	"archive/zip"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+var bundle string
+var box = syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
+
+func prompt(message string, style uintptr) uintptr {
+	msg, _ := syscall.UTF16PtrFromString(message)
+	title, _ := syscall.UTF16PtrFromString("Codex Pets")
+	answer, _, _ := box.Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), style|0x10000)
+	return answer
+}
+func install() error {
+	var dest string
+	switch len(os.Args) {
+	case 1:
+		root, err := os.UserCacheDir()
+		if err != nil {
+			return err
+		}
+		dest = filepath.Join(root, "codex-pets")
+	case 2:
+		dest = filepath.Clean(os.Args[1])
+	default:
+		return errors.New("pass at most one installation directory")
+	}
+	if !filepath.IsAbs(dest) {
+		return errors.New("choose an absolute path / 请使用绝对路径")
+	}
+	if prompt("Extract Codex Pets here? Existing files will be preserved.\n安装到以下新目录？已有目录不会被覆盖。\n\n"+dest, 0x24) != 6 {
+		return nil
+	}
+	r := strings.NewReader(bundle)
+	z, err := zip.NewReader(r, r.Size())
+	if err != nil {
+		return err
+	}
+	if err = extract(z, dest); err != nil {
+		return err
+	}
+	prompt("Installed / 已安装\n"+dest+"\n\nUsing SSH? Set sshHost in pet.config.json first. Then open CodexPets.exe and choose Yes.\n远程模式请先在 pet.config.json 填写 sshHost。然后双击 CodexPets.exe 选择“是”。", 0x40)
+	return exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), dest).Start()
+}
+func main() {
+	if err := install(); err != nil {
+		prompt(err.Error(), 0x10)
+		os.Exit(1)
+	}
+}

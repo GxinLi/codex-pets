@@ -1,0 +1,20 @@
+{
+  "name": "codex-pets",
+  "interface": {
+    "displayName": "Codex Pets · 桌角小队"
+  },
+  "plugins": [
+    {
+      "name": "codex-pets",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex-pet"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>桌角小队</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;background:transparent;overflow:hidden;font:14px/1.45 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{display:flex;position:absolute;inset:0;flex-direction:column;justify-content:flex-end;align-items:center}
+p{position:relative;padding:8px 13px;margin:4px 7px 8px;background:#fffef9;color:#293f38;border-radius:14px;box-shadow:0 3px 9px #1d252731;text-align:center;overflow-wrap:anywhere;max-height:95px;overflow:hidden}
+p:empty{display:none}
+p{white-space:pre-line;text-wrap:balance}
+p::first-line{font-weight:600}
+p[data-phase=ask]{background:#fff1c9;color:#774215}
+p[data-phase=done]{background:#e4ffda;color:#195a37}
+canvas{display:block;-webkit-user-drag:none;cursor:grab;touch-action:none;flex:none}
+canvas:active{cursor:grabbing}
+video{position:absolute;left:50%;bottom:0;translate:-50% 0;width:var(--size);height:var(--size);object-fit:contain;pointer-events:none}
+</style>
+<script defer src="rig/actions.js"></script>
+  <script defer src="rig/atlas.js"></script>
+  <script defer src="rig/motion.js"></script>
+  <script defer src="rig/skin.js"></script>
+  <script defer src="rig/render.js"></script>
+  <script defer src="rig/stage.js"></script>
+  <script defer src="pet.js"></script>
+</head>
+<body><main><p></p><canvas aria-hidden="true"></canvas></main></body>
+</html>

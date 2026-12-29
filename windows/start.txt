@@ -1,0 +1,17 @@
+Codex Pets · v0.0.1 · Windows x64
+
+English
+1. Keep CodexPets.exe, App and pet.config.json in the same folder.
+2. For a remote workspace, set sshHost to your Windows SSH alias in pet.config.json.
+3. Run CodexPets.exe and choose Yes to start and stop the pets with Codex.
+4. Right-click any pet to open the control panel (打开控制面板).
+5. See README.md for local task hooks, updates and troubleshooting.
+6. To stop following Codex, run CodexPets.exe again and choose No.
+
+简体中文
+1. 保留同一目录中的 CodexPets.exe、App 和 pet.config.json。
+2. 使用远程工作区时，先把 pet.config.json 中的 sshHost 填成 Windows SSH 别名。
+3. 双击 CodexPets.exe 选择「是」，桌宠会跟随 Codex 启停。
+4. 右键任意宠物，选择「打开控制面板」。
+5. 本机任务提醒、升级与排查见 README.zh-CN.md。
+6. 再次双击 CodexPets.exe 选择「否」即可取消跟随。

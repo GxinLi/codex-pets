@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>桌角小队 · Codex Pet</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="room.css">
+  <script defer src="rig/actions.js"></script>
+  <script defer src="room.js"></script>
+  <script defer src="rig/atlas.js"></script>
+  <script defer src="rig/motion.js"></script>
+  <script defer src="rig/skin.js"></script>
+  <script defer src="rig/render.js"></script>
+  <script defer src="rig/stage.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="mark.svg" width="42" height="42" alt="">桌角小队</h1>
+    <span class="wordmark">CODEX PET</span>
+    <div class="spacer"></div>
+    <span id="connection"><i></i><span>连接中</span></span>
+    <button class="icon" id="history" aria-label="查看任务提醒" title="任务提醒">
+      <svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7m5 10q2 2 4 0M12 3V2"/></svg>
+    </button>
+    <button id="demo" class="primary"><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg>模拟任务</button>
+  </header>
+  <main>
+    <section id="stage" aria-label="同屏桌宠">
+      <button id="restore" title="重置桌宠位置"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6"/></svg>归位</button>
+      <div id="pets"></div>
+      <small id="stageHint">轻点听碎碎念 · 拖动换位置</small>
+    </section>
+    <div class="panels">
+      <section class="panel acts">
+        <div class="heading"><h2>动作点播</h2>
+          <div class="spacer"></div>
+          <button id="speak"><svg viewBox="0 0 24 24"><path d="M4 17C-2 7 9 0 17 5c8 5 3 16-9 14l-5 2zM8 11h.1M12 11h.1M16 11h.1"/></svg>碎碎念</button>
+        </div>
+        <div id="targets" role="group" aria-label="点播对象"></div>
+        <div id="categories" role="group" aria-label="动作分类"></div>
+        <div id="actions"></div>
+      </section>
+      <section class="panel prefs">
+        <div class="heading"><h2>小队设置</h2><div class="spacer"></div><button class="text" id="reset">恢复默认</button></div>
+        <div id="members" aria-label="同屏成员"></div>
+        <div class="row"><span id="sizeLabel">全体大小</span><div class="seg" id="sizes"></div></div>
+        <label class="row" for="interval">自动碎碎念
+          <select id="interval">
+            <option value="0">关闭</option><option value="30">每 30 秒</option>
+            <option value="90">每 90 秒</option><option value="300">每 5 分钟</option>
+          </select>
+        </label>
+        <label class="row" for="roam">空闲时散步<input type="checkbox" id="roam" role="switch"></label>
+        <div class="row"><span>任务提醒</span><span>仅宠物气泡</span></div>
+      </section>
+    </div>
+    <footer id="help" role="status"></footer>
+  </main>
+  <div id="context" class="popup" hidden></div>
+  <section id="log" class="popup" hidden>
+    <div class="heading"><h2>任务提醒</h2><div class="spacer"></div><button class="text" id="clear">清空</button></div>
+    <ul id="entries"></ul>
+  </section>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# Private configuration, Codex state and local test runs
+.runtime/
+.private/
+.work/
+pet.config.json
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.log
+*.tmp
+*.local
+*.bak
+
+# Dependencies, packaged apps and compiler output
+node_modules/
+dist/
+coverage/
+*.exe
+*.zip
+*.test
+*.part.webm
+*.part.webp
+*.tsbuildinfo
+
+# Only the source sheets, runtime art, and README examples belong in Git
+/art/references/
+/art/frames/
+/art/webm/
+/art/exports/
+/art/rig/
+/art/prompts.json
+/preview/*
+!/preview/trio.gif
+!/preview/panel.png
+!/preview/bubbles.png
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

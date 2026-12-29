@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: go test ./...
+        working-directory: windows/link
+      - run: go test ./...
+        working-directory: windows/update
+      - run: go test ./...
+        working-directory: windows/install
+      - run: npm run build:preview && test -s preview/pet.html
+      - run: npm run build:update
+      - run: npm run build:source

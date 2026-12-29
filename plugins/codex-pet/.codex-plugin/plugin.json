@@ -1,0 +1,17 @@
+{
+  "name": "codex-pets",
+  "version": "0.0.1",
+  "description": "桌角小队的可选 Hooks 通道。Windows 远程只读模式无需安装此插件。",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Codex Pets · 桌角小队",
+    "shortDescription": "三只可独立拖动和随机活动的桌宠，支持碎碎念和任务提醒",
+    "category": "Productivity",
+    "brandColor": "#147D71",
+    "defaultPrompt": [
+      "让大肥鱼来一句碎碎念",
+      "请桌角小队一起挥手"
+    ]
+  }
+}

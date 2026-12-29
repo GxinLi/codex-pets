@@ -1,0 +1,42 @@
+'use strict'
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {create}=require('../plugins/codex-pet/app/server.cjs')
+const {choice}=require('../manage.cjs')
+const {sshArgs}=require('../plugins/codex-pet/app/follow.cjs')
+
+test('remote menu commands work against the actual desktop control service',async t=>{
+  let homed=0
+  const service=create({directory:null,port:0,desktop:true,onHome(){homed++}})
+  t.after(()=>service.close())
+  const url=await service.listen()
+  async function command(key){
+    const payload=choice(key,service.state().settings)
+    const res=await fetch(url+'/control',{method:'POST',headers:{'X-Pet-Client':'1','Content-Type':'application/json'},body:JSON.stringify(payload)})
+    assert.equal(res.status,204)
+  }
+  await command('3')
+  await command('4')
+  assert.deepEqual(service.state().settings.enabled,['deepseek'])
+  assert.throws(()=>choice('5',service.state().settings),/至少/)
+  await command('3')
+  await command('4')
+  await command('6')
+  await command('7')
+  await command('8')
+  assert.throws(()=>choice('9',service.state().settings),/菜单/)
+  assert.deepEqual(service.state().settings,{enabled:['gpt','claude','deepseek'],size:192,interval:30,roam:true})
+  await command('a')
+  assert(Object.values(service.state().pets).every(p=>p.action==='special'))
+  await command('b')
+  assert.equal(homed,1)
+  await command('c')
+  assert(Object.values(service.state().pets).every(p=>p.bubble.length>0))
+})
+test('Windows launcher requests only the companion loopback forward',()=>{
+  const args=sshArgs(47431,'worker')
+  assert.equal(args.at(-1),'worker')
+  assert.equal(args[args.indexOf('-R')+1],'127.0.0.1:47431:127.0.0.1:47431')
+  assert(args.includes('ExitOnForwardFailure=yes'))
+  assert(args.includes('-N'))
+})

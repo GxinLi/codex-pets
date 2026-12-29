@@ -1,0 +1,44 @@
+{
+  "name": "codex-pets",
+  "version": "0.0.1",
+  "private": true,
+  "description": "独立活动的 Codex 桌宠，支持本机与远程任务气泡 / Independent desktop companions for Codex",
+  "scripts": {
+    "start": "node scripts/start.cjs",
+    "web": "node plugins/codex-pet/app/server.cjs",
+    "desktop": "electron plugins/codex-pet/app/desktop.cjs",
+    "setup": "node scripts/setup.cjs",
+    "test": "node --test test/*.test.cjs",
+    "demo": "node plugins/codex-pet/app/control.cjs demo",
+    "build:art": "node scripts/art.cjs && npm run build:rig && npm run build:preview && npm run export && npm run build:clips",
+    "build:preview": "node scripts/preview.cjs",
+    "build:windows": "node scripts/pack-windows.cjs",
+    "build:update": "node scripts/pack-update.cjs",
+    "build:rig": "node scripts/bind.cjs",
+    "export": "node scripts/export.cjs && node scripts/gallery.cjs && node scripts/alerts.cjs && node scripts/idle-demo.cjs && node scripts/showcase.cjs",
+    "verify:art": "node scripts/verify.cjs",
+    "manage": "node manage.cjs",
+    "build:clips": "node scripts/clips.cjs",
+    "build:action": "node scripts/preview.cjs && node scripts/clips.cjs all",
+    "verify:clips": "node scripts/check-clips.cjs",
+    "build:source": "node scripts/pack-source.cjs",
+    "build:release": "npm run build:windows && npm run build:update && node scripts/pack-release.cjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "electron": "45.8.2",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "sharp": "0.35.6"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GxinLi/codex-pets.git"
+  },
+  "homepage": "https://github.com/GxinLi/codex-pets#readme"
+}
