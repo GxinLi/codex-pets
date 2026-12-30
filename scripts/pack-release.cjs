@@ -36,6 +36,7 @@ function buildInstaller(archive){
     ].join('\n'))
     const exe=path.join(scratch,'setup.exe')
     go(['build','-trimpath','-ldflags=-s -w -H=windowsgui -X main.version='+version,'-o',exe,'.'],{GOOS:'windows',GOARCH:'amd64',CGO_ENABLED:'0'})
+    require('./windows-icon.cjs').applyIcon(exe)
     checkWindowsGUI(exe)
     assert(fs.statSync(exe).size>fs.statSync(archive).size)
     fs.renameSync(exe,setup)

@@ -3,7 +3,7 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
-const {ids,actions,keysFor}=require('../plugins/codex-pet/public/room.js')
+const {ids,actions,keysFor,walkSpeed}=require('../plugins/codex-pet/public/room.js')
 const atlas=require('../plugins/codex-pet/public/rig/atlas.js')
 const {sample,models,player,lengths}=require('../plugins/codex-pet/public/rig/motion.js')
 const pub=path.resolve(__dirname,'../plugins/codex-pet/public')
@@ -48,7 +48,9 @@ test('all actions move continuously at 60 Hz and each exported cycle closes',()=
       const pose=sample(id,action,i/60,5*i/count)
       assert(Object.values(pose).every(Number.isFinite))
       assert(pose.lid>=0&&pose.lid<=1)
-      const joints=['leftX','leftY','rightX','rightY','lean','tilt','dx','dy','nod','breath','tail','fin']
+      const joints=['leftX','leftY','rightX','rightY','lean','tilt','dx','dy','nod','breath','tail','fin',
+        'yaw','pitch','twist','leftElbow','rightElbow','winkL','winkR','squint','brow','pout','flush',
+        'crouch','jump','leftLift','rightLift','leftLeg','rightLeg','leftToe','rightToe']
       if(prev){
         const delta=Math.max(...joints.map(k=>Math.abs(pose[k]-prev[k])))
         assert(delta>0&&delta<10,id+'/'+action+' discontinuity at '+i+' ('+delta+')')
@@ -83,36 +85,45 @@ test('a repeated event preserves time and new events can interrupt a moving pose
 test('feet alternate and remain stationary relative to the moving floor during stance',()=>{
   for(const id of ids){
     for(let i=0;i<60;i++){
-      const t=i/60
+      const t=i/60*lengths.walk
       const p=sample(id,'walk',t)
       const foot=i<30?'left':'right'
       assert.equal(p[foot+'Lift'],0)
-      assert(Math.abs(p[foot+'Leg']+88*(t%.5)-22)<1e-8)
+      const stance=t-(i<30?0:lengths.walk/2)
+      assert(Math.abs(p[foot+'Leg']+walkSpeed/.91*stance-22)<1e-8)
     }
   }
 })
 
 test('live panel, offline HTML and transparent windows all load the same renderer',()=>{
   const offline=require('../scripts/preview.cjs').assemble()
-  for(const name of ['props','dragon','orange','whale','actions','atlas','motion','skin','render','stage']){
+  for(const name of ['sequence','dragon','orange','whale','actions','atlas','gestures','movement','motion','turns','cels','render','stage']){
     const script='rig/'+name+'.js'
     for(const page of ['index.html','pet.html']){
       assert(fs.readFileSync(path.join(pub,page),'utf8').includes('src="'+script+'"'))
     }
     assert(offline.includes(fs.readFileSync(path.join(pub,script),'utf8')))
   }
-  for(const id of ids)assert(offline.includes(fs.readFileSync(path.join(pub,'rig',id+'.webp')).toString('base64')))
+  for(const name of ['skin','portrait','puppet','costume','props','traces']){
+    for(const page of ['index.html','pet.html']){
+      assert(!fs.readFileSync(path.join(pub,page),'utf8').includes('src="rig/'+name+'.js"'))
+    }
+  }
+  for(const id of ids)for(const suffix of ['','-film'])
+    assert(offline.includes(fs.readFileSync(path.join(pub,'rig',id+suffix+'.webp')).toString('base64')))
 })
 
 test('turning around blends the gait and the gaze without a jump',()=>{
   for(const id of ids){
     const active=player(id,'walk')
-    const start=active.frame(.42)
-    active.face(-1,.42)
-    assert.deepEqual(active.frame(.42),start)
-    assert(Math.abs(active.frame(.565).pose.turn)<1e-8)
-    assert.equal(active.frame(1).pose.stride,-1)
-    assert(active.frame(1).pose.gaze<0)
+    assert.equal(active.frame(0).pose.stride,0)
+    assert.equal(active.frame(.48).pose.stride,.5)
+    const start=active.frame(1)
+    active.face(-1,1)
+    assert.deepEqual(active.frame(1),start)
+    assert(Math.abs(active.frame(1.48).pose.turn)<1e-8)
+    assert.equal(active.frame(2).pose.stride,-1)
+    assert(active.frame(2).pose.gaze<0)
   }
 })
 test('both links have fixed spatial lengths and the cuff stays on the forearm',()=>{
@@ -170,6 +181,8 @@ test('task gestures settle once and repeated snapshots keep the bubble without r
     requestAnimationFrame:fn=>{context.frame=fn;return 1},
     cancelAnimationFrame:()=>{},
     PetMotion:require('../plugins/codex-pet/public/rig/motion.js'),
+    PetTurns:require('../plugins/codex-pet/public/rig/turns.js'),
+    PetCels:require('../plugins/codex-pet/public/rig/cels.js'),
     PetRender:{make:()=>((ctx,pose,key)=>{context.key=key})}}
   const stage=vm.runInNewContext(fs.readFileSync(path.join(pub,'rig/stage.js'),'utf8')+'\nPetStage',context)
   const canvas={getContext:()=>({scale(){},clearRect(){}}),isConnected:true,dataset:{}}
@@ -184,11 +197,18 @@ test('task gestures settle once and repeated snapshots keep the bubble without r
     clock.now+=600;context.frame(clock.now)
     assert.equal(context.key,'idle')
   }
+  // A green bubble can outlast its gesture by more than one sleep cycle.
+  stage.play(canvas,'gpt','sleep',false,0,true,'done')
+  clock.now+=6100;context.frame(clock.now)
+  assert.equal(context.key,'sleep')
+  stage.play(canvas,'gpt','sleep',false,0,true,'')
+  clock.now+=12000;context.frame(clock.now)
+  assert.equal(context.key,'sleep')
 })
 
 test('one-way paths stay at their destination when a tick arrives late',()=>{
-  const actor=player('gpt','rocket')
-  const end=lengths.rocket+.12
+  const actor=player('gpt','fold-plane')
+  const end=lengths['fold-plane']+.12
   const before=actor.frame(end)
   assert(before.pose.phase>.99)
   actor.set('idle',end)

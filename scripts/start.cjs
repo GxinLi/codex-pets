@@ -2,6 +2,8 @@
 const { spawn } = require('node:child_process')
 const path = require('node:path')
 const root = path.resolve(__dirname, '..')
+// A one-run opt-out works for both Electron and the browser fallback.
+if(process.argv.includes('--standalone'))process.env.CODEX_PET_MODE='standalone'
 const hasDisplay = process.platform !== 'linux' || process.env.DISPLAY || process.env.WAYLAND_DISPLAY
 if (hasDisplay && require('node:fs').existsSync(path.join(root, 'node_modules/electron'))) {
   const child = spawn(require('electron'), [path.join(root, 'plugins/codex-pet/app/desktop.cjs')], {stdio:'inherit'})

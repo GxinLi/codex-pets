@@ -30,6 +30,9 @@ exec('go',['build','-trimpath','-ldflags=-s -w -H=windowsgui','-o',path.join(tmp
 })
 exec('unzip',['-q',zipfile,'-x','resources/default_app.asar','-d',base])
 fs.renameSync(path.join(base,'electron.exe'),path.join(base,'PetRoom.exe'))
+const {applyIcon}=require('./windows-icon.cjs')
+applyIcon(path.join(tmp,'CodexPets.exe'))
+applyIcon(path.join(base,'PetRoom.exe'))
 fs.cpSync(plugin,path.join(app,plugin),{recursive:true,filter:file=>path.resolve(file)!==path.resolve(plugin,'public/pets')&&!file.endsWith('.part.webm')})
 write('package.json',JSON.stringify({name:pkg.name,productName:'Codex Pets',version:pkg.version,main:'bootstrap.cjs'},null,2))
 write('bootstrap.cjs',[
@@ -57,12 +60,19 @@ exec('unzip',['-tqq',fresh])
 try{
   if(installer){
     const file=require('./pack-release.cjs').buildInstaller(fresh)
-    console.log(hash(file)+'  '+path.basename(file))
-  }else{
-    fs.renameSync(fresh,out)
-    fs.writeFileSync(out+'.sha256',hash(out)+'  '+path.basename(out)+'\n')
-    console.log(path.relative(root,out),fs.statSync(out).size,'bytes')
+    const sum=hash(file)+'  '+path.basename(file)
+    fs.writeFileSync(file+'.sha256',sum+'\n')
+    console.log(sum)
   }
+  // The updater reads this small pointer first. Publish it only once the
+  // complete, tested archive is available, including for installer builds.
+  const sum=hash(fresh)+'  '+path.basename(out)+'\n'
+  fs.renameSync(fresh,out)
+  fs.writeFileSync(out+'.sha256',sum)
+  const latest=path.resolve('dist',pkg.name+'-latest-windows-x64.sha256')
+  fs.writeFileSync(path.join(tmp,'latest.sha256'),sum)
+  fs.renameSync(path.join(tmp,'latest.sha256'),latest)
+  console.log(path.relative(root,out),fs.statSync(out).size,'bytes')
 }finally{
   fs.rmSync(tmp,{recursive:true,force:true})
 }

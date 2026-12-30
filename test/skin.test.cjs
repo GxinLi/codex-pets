@@ -14,12 +14,13 @@ function pose(id,name,n){
 function model(id,key){
   return bind(skin.rig(id,key,atlas[id][key]))
 }
-test('all painted layers keep their scale, angles and handedness throughout every desktop frame',()=>{
+test('shared painted layers keep their scale, angles and handedness throughout every desktop frame',()=>{
   const {animator,seconds,rate,clipsFor}=require('../scripts/clips.cjs')
   for(const id of ids)for(const name of clipsFor(id)){
     const sample=animator(id,name),count=Math.round(rate(name)*seconds(name))
     const actionName=sample(.5).name
-    const r=model(id,motion.catalog[actionName].art||poses[actionName]||'idle')
+    if(motion.catalog[actionName].owner)continue
+    const r=model(id,poses[actionName]||'idle')
     for(let i=0;i<=count;i++){
       const {name:action,pose:p}=sample(i/count)
       const {transforms,loc,horizontal}=skin.frame(r,p,action)
@@ -59,7 +60,8 @@ test('the easel stays still as the brush moves, the fingers tap above the laptop
       let base,palm,gripChange=0,propChange=0
       for(let j=0;j<18;j++){
         c.clearRect(0,0,320,320)
-        draw(c,pose(id,name,.12+.031*j),name)
+        // The closed computer is carried in and opened before typing.
+        draw(c,pose(id,name,painting?.12+.031*j:.325+.020*j),name)
         const body=pixels(fixed),grip=pixels(moving)
         if(!j){
           base=body;palm=grip

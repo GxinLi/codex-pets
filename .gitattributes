@@ -2,6 +2,7 @@
 *.webm binary
 *.webp binary
 *.png binary
+*.ico binary
 *.gif binary
 *.mp4 binary
 *.cmd text eol=crlf

@@ -14,18 +14,22 @@ p{white-space:pre-line;text-wrap:balance}
 p::first-line{font-weight:600}
 p[data-phase=ask]{background:#fff1c9;color:#774215}
 p[data-phase=done]{background:#e4ffda;color:#195a37}
+p[data-phase=connected]{background:#e5f3ff;color:#214b76}
 canvas{display:block;-webkit-user-drag:none;cursor:grab;touch-action:none;flex:none}
 canvas:active{cursor:grabbing}
 video{position:absolute;left:50%;bottom:0;translate:-50% 0;width:var(--size);height:var(--size);object-fit:contain;pointer-events:none}
 </style>
-<script defer src="rig/props.js"></script>
+  <script defer src="rig/sequence.js"></script>
   <script defer src="rig/dragon.js"></script>
   <script defer src="rig/orange.js"></script>
   <script defer src="rig/whale.js"></script>
   <script defer src="rig/actions.js"></script>
   <script defer src="rig/atlas.js"></script>
+  <script defer src="rig/gestures.js"></script>
+  <script defer src="rig/movement.js"></script>
   <script defer src="rig/motion.js"></script>
-  <script defer src="rig/skin.js"></script>
+  <script defer src="rig/turns.js"></script>
+  <script defer src="rig/cels.js"></script>
   <script defer src="rig/render.js"></script>
   <script defer src="rig/stage.js"></script>
   <script defer src="pet.js"></script>

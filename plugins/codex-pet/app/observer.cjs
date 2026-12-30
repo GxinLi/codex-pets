@@ -98,7 +98,7 @@ function tracker(room,titles=true,host='ssh'){
       turn?.completedAt>=Math.floor(lastScan/1000)&&turn.completedAt<=Math.ceil(now/1000)
     if(running){
       // Repeated samples refresh the in-memory timeout without replaying cues.
-      if(tid)emit(kind?'ask':'think',tid,kind)
+      if(tid)emit(kind?'ask':'work',tid,kind)
     }else if(phase==='completed'&&tid&&(recent||prev&&(prev.tid!==tid||prev.running))){
       emit('done')
     }else if(prev?.running&&tid===prev.tid){
@@ -147,7 +147,12 @@ function tracker(room,titles=true,host='ssh'){
     lastScan=now
     return seen.size
   }
-  return {scan}
+  function disconnect(){
+    for(const [id,prev] of last)if(prev.running)room.event({phase:'end',sid:session(id),tid:''})
+    last.clear()
+    lastScan=undefined
+  }
+  return {scan,disconnect}
 }
 
 function observer(room,update,{host,titles=true,start=spawn,interval=1800,retry=3000}={}){
@@ -163,6 +168,7 @@ function observer(room,update,{host,titles=true,start=spawn,interval=1800,retry=
       if(stopped||generation!==ticket)return
       generation++
       clearTimeout(timer)
+      state.disconnect()
       client=null
       const why=hint||(/codex|proxy|socket|daemon/i.test(detail)?'请检查远程 Codex 版本和连接':reason(detail))
       update(why+'，'+Math.ceil(delay/1000)+' 秒后重试')
@@ -193,6 +199,7 @@ function observer(room,update,{host,titles=true,start=spawn,interval=1800,retry=
   }
   function disconnect(){
     generation++;clearTimeout(timer)
+    state.disconnect()
     client?.close();client=null
   }
   return {open:connect,reconnect(){disconnect();delay=retry;connect()},close(){stopped=true;disconnect()}}

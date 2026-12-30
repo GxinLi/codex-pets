@@ -5,6 +5,8 @@ const sharp=require('sharp')
 const fs=require('node:fs')
 const path=require('node:path')
 const {ids}=require('./art.cjs')
+const turnArt=require('./turn-art.cjs')
+const celArt=require('./cel-art.cjs')
 process.chdir(path.resolve(__dirname,'..'))
 const destination='plugins/codex-pet/public/rig'
 const tiles={
@@ -67,13 +69,19 @@ async function sheet(id,group,names){
 async function bind(id){
   await sheet(id,'studio',['read','bake','kitten','paint'])
   await sheet(id,'garden',['swing','balloon','garden','puddle'])
-  const spec={},layers=[],columns=5
+  const spec={},layers=[]
   // The spare cell holds the actual instrument without a bow over its
   // bridge. It supplies the few pixels uncovered by a sliding bow.
-  const artwork=id==='gpt'?{...tiles,violin:'special-1'}:tiles
+  const artwork={...tiles}
+  if(id==='gpt')artwork.violin='special-1'
+  const turns={}
+  for(const group of Object.keys(turnArt.views))Object.assign(turns,await turnArt.load(id,group))
+  for(const group of celArt.contactSheets)Object.assign(turns,await celArt.load(id,group))
+  for(const name of Object.keys(turns))artwork[name]=name
+  const columns=Math.ceil(Math.sqrt(Object.keys(artwork).length))
   for(const [i,[name,frame]] of Object.entries(artwork).entries()){
     const key=name==='special'&&id==='gpt'?'special-2':frame
-    const data=await sharp('art/frames/'+id+'/'+key+'.png').ensureAlpha().raw().toBuffer()
+    const data=turns[name]||await sharp('art/frames/'+id+'/'+key+'.png').ensureAlpha().raw().toBuffer()
     const rect=connected(data,size,size)
     const x=(i%columns)*size,y=Math.floor(i/columns)*size
     const input=await sharp(data,{raw:{width:size,height:size,channels:4}}).png().toBuffer()
@@ -86,7 +94,6 @@ async function bind(id){
 }
 ;(async()=>{
   fs.mkdirSync(destination,{recursive:true})
-  const sheets={}
-  for(const id of ids)sheets[id]=await bind(id)
+  const sheets=Object.fromEntries(await Promise.all(ids.map(async id=>[id,await bind(id)])))
   fs.writeFileSync(destination+'/atlas.js',"'use strict'\nconst PetAtlas = "+JSON.stringify(sheets,null,1)+"\nif(typeof module!=='undefined') module.exports=PetAtlas\n")
 })()

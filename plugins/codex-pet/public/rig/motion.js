@@ -9,9 +9,11 @@ const PetMotion=(()=>{
   const bell=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
   const loop=x=>x-Math.floor(x)
   const blink=(t,at)=>bell(t,at,at+.071,at+.115,at+.224)
-  const {catalog,keysFor}=typeof module==='undefined'?PetActions:require('./actions.js')
+  const {catalog,keysFor,walkSeconds}=typeof module==='undefined'?PetActions:require('./actions.js')
+  const {act}=typeof module==='undefined'?PetMovement:require('./movement.js')
   const values=field=>Object.fromEntries(Object.entries(catalog).map(([key,a])=>[key,a[field]]))
   const lengths=values('seconds'),stills=values('still')
+  const walkTurn=.96
   const models={
     gpt:{neck:169,waist:38,lips:-11,eyes:[-25,24,-29,17],step:0,sock:'#eee5ed',ink:'#654f67'},
     claude:{neck:162,waist:44,lips:-10,eyes:[-28,25,-31,17],step:.31,sock:'#ebd1b9',ink:'#673d30'},
@@ -31,9 +33,11 @@ const PetMotion=(()=>{
       fin:.1*sin(life*2-.3),tail:.12*cos(life*2-.9),
       leftX:-45+1.8*breath,leftY:62+sin(life*2),leftZ:0,leftHand:0,leftOpen:0,
       rightX:45+1.8*sin(life-.62),rightY:62+sin(life*2-.46),rightZ:0,rightHand:0,rightOpen:0,
+      yaw:0,pitch:0,twist:0,brow:0,arc:0,winkL:0,winkR:0,spark:0,flush:0,pout:0,squint:0,startle:0,
+      leftElbow:0,rightElbow:0,chinHand:0,
       leftLeg:0,rightLeg:0,leftLift:0,rightLift:0,leftToe:0,rightToe:0,
       relaxL:1,relaxR:1,sit:0,propX:0,propY:0,propR:0,straw:0,stick:0,twinkle:0,
-      walk:0,stride:0,bounce:0,beat:0,phase:n
+      walk:0,stride:0,bounce:0,beat:0,phase:n,solo:0,over:0,crouch:0,jump:0
     }
     const wrist=(side,x,y,z=0,angle=0,open=0)=>{
       p.held=1
@@ -42,6 +46,9 @@ const PetMotion=(()=>{
     const L=(...a)=>wrist('left',...a),R=(...a)=>wrist('right',...a)
     switch(name){
       case 'idle':
+        // Ease out of the common stance on the breathing clock. The walk
+        // has four strides per clip, each with its own, faster phase.
+        p.lean+=.016*sin(r-.4)*bell(n,0,.15,.85,1)
         p.tilt+=.058*bell(n,.1,.24,.35,.55)-.052*bell(n,.6,.72,.78,.94)
         p.gaze+=1.9*bell(n,.12,.16,.34,.4)-1.9*bell(n,.5,.54,.8,.87)
         break
@@ -87,6 +94,7 @@ const PetMotion=(()=>{
       }
       case 'done':{
         // Two ballistic hops. The knees compress before take-off and at landing.
+        const t=n*2.4
         const hop=(start,duration)=>{const x=clamp((t-start)/duration);return 4*x*(1-x)}
         const air=hop(.31,.58)+.73*hop(1.18,.5)
         const squat=bell(t,.04,.19,.205,.31)+bell(t,.89,.97,1.055,1.18)+.8*bell(t,1.68,1.78,1.81,2.17)
@@ -216,6 +224,7 @@ const PetMotion=(()=>{
       }
       default:catalog[name].pose?.(p,{id,n,t,r,q,h,bell,ease})
     }
+    act(name,p,{id,n,r,bell,ease,blink:baseBlink,tool:catalog[name].tool})
     return p
   }
   // Solve the upper arm and elbow-to-grip link in 3D. The elbow points
@@ -225,8 +234,10 @@ const PetMotion=(()=>{
     const side=s<0?'left':'right', fish=id==='deepseek'
     const tx=s*p[side+'X'], ty=p[side+'Y']
     // Keep the shoulder socket under the painted collar.
-    const sx=23+s*p.turn
-    const sy=(fish?17:21)
+    // The clavicle lifts and rolls toward a raised or crossing hand.
+    const lift=p.solo*ease((43-ty)/53)
+    const sx=23*cos(p.twist)+s*(p.turn+10*sin(p.twist))+lift*(3*ease((tx-10)/50)-2.5)
+    const sy=(fish?17:21)-lift*4.6-s*3.2*sin(p.twist)
     const dx=tx-sx,dy=ty-sy,flat=hypot(dx,dy)
     const dz=max(0,p[side+'Z'])+17*ease((51-flat)/34)
     const upper=fish?27:26, lower=fish?34:32, reach=upper+lower
@@ -239,7 +250,17 @@ const PetMotion=(()=>{
     const height=Math.sqrt(max(0,upper*upper-along*along))
     const px=.69,py=.95,pz=-.48-.4*ease((flat-34)/18)
     const dot=px*x+py*y+pz*z
-    const ox=px-dot*x,oy=py-dot*y,oz=pz-dot*z
+    let ox=px-dot*x,oy=py-dot*y,oz=pz-dot*z
+    if(p.solo){
+      // Transport the elbow pole from straight ahead to the reach vector
+      // by its shortest arc. The wrist never goes behind the shoulder.
+      // Unlike a projected fixed pole this has no singularity overhead.
+      const reach=side==='right'?p.over:0
+      const swivel=.48+p[side+'Elbow']+.98*reach
+      const a=sin(swivel),b=cos(swivel)
+      const d=(a*x+b*y)/(1+z)
+      ox=a-d*x;oy=b-d*y;oz=-a*x-b*y
+    }
     const k=height/(hypot(ox,oy,oz)||1)
     const ex=sx+along*x+k*ox,ey=sy+along*y+k*oy,ez=along*z+k*oz
     const gx=sx+d*x,gy=sy+d*y,gz=d*z
@@ -256,11 +277,10 @@ const PetMotion=(()=>{
   // rewind the gesture. A new cue can interrupt a transition at any point.
   function player(id,initial='idle',start=0){
     let current=initial, origin=start, from=null, span=0
-    // Turn through the joints. Asymmetric hair clips, horns and the tail
-    // keep their places even when a pet reaches the edge mid-stride.
-    let facing=1,prior=1,changed=start
+    // Enter the walk from the front and ease through a change of direction.
+    let facing=1,prior=initial==='walk'?0:1,changed=start
     function direction(now){
-      return prior+(facing-prior)*ease((now-changed)/.29)
+      return prior+(facing-prior)*ease((now-changed)/walkTurn)
     }
     function face(sign,now){
       if(sign===facing)return
@@ -269,7 +289,7 @@ const PetMotion=(()=>{
     function frame(now){
       const age=max(0,now-origin)
       // An end-of-action snapshot may arrive slightly late. Hold the last
-      // position of a one-way path (e.g. a rocket) through its handover.
+      // position of a one-way path through its handover.
       const repeat=current==='idle'||current==='walk'||current==='sleep'
       const target=sample(id,current,repeat?age:min(age,lengths[current]-1e-5),now)
       if(current==='walk'){
@@ -306,6 +326,6 @@ const PetMotion=(()=>{
     }
     return {frame,set,face}
   }
-  return {models,lengths,stills,catalog,keysFor,sample,arm,mix,ease,bell,loop,player}
+  return {models,lengths,stills,catalog,keysFor,sample,arm,mix,ease,bell,loop,player,walkTurn,walkSeconds}
 })()
 if(typeof module!=='undefined') module.exports=PetMotion

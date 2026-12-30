@@ -33,6 +33,7 @@ try{
   go(['test','-count=1','.'])
   if(process.env.TEST_UPDATE==='1')go(['build','-o',path.resolve('.work/test-update'),'.'])
   go(['build','-trimpath','-ldflags=-s -w -H=windowsgui -X main.version='+version,'-o',out,'.'],{GOOS:'windows',GOARCH:'amd64',CGO_ENABLED:'0'})
+  require('./windows-icon.cjs').applyIcon(out)
   const binary=fs.readFileSync(out)
   // PE optional header, Subsystem field. Explorer must not launch a console.
   const optionalHeader=binary.readUInt32LE(0x3c)+24

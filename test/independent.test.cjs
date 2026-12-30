@@ -7,7 +7,7 @@ const {reduceHook}=require('../plugins/codex-pet/hooks/relay.cjs')
 
 test('staggered idle decks cover all gestures without repeats in each pet',()=>{
   let now=0
-  const room=new Room({roam:true,interval:0},()=>{},()=>now)
+  const room=new Room({autoSleep:false,roam:true,interval:0},()=>{},()=>now)
   const seen=Object.fromEntries(ids.map(id=>[id,[]]))
   const pool=keysFor(ids[0]).filter(k=>idleMs[k])
   assert(pool.filter(key=>key!=='walk').length>=25)
@@ -35,7 +35,7 @@ test('staggered idle decks cover all gestures without repeats in each pet',()=>{
 })
 test('an approval preempts one pet while the others keep their own clocks',()=>{
   let now=0
-  const room=new Room({interval:0},()=>{},()=>now)
+  const room=new Room({autoSleep:false,interval:0},()=>{},()=>now)
   now=3000;room.tick()
   const actions=room.snapshot().pets
   for(const id of ids)assert.equal(actions[id].phase,'random')

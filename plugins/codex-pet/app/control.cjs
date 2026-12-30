@@ -18,14 +18,14 @@ async function main([type,id='all',...rest]) {
     ]) {
       console.log('演示 · '+name)
       const hook = { hook_event_name:name, session_id:'demo',turn_id,tool_name:tool }
-      await post('/hook',reduceHook(hook))
+      await post('/hook',{...reduceHook(hook),sid:'decade0000000000'})
       await sleep(delay)
     }
     return
   }
   if(type==='size'&&rest.length)return post('/control',{type,id,value:Number(rest[0])})
   const value = ['interval','size'].includes(type) ? Number(id) :
-    type === 'roam' ? id === 'on' : rest.join(' ')
+    ['roam','autoSleep','linkCodex'].includes(type) ? id === 'on' : rest.join(' ')
   await post('/control',{type,id:type==='size'?'all':id,value})
 }
 main(process.argv.slice(2)).catch(err => {

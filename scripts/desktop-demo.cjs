@@ -7,9 +7,9 @@ const {ids}=require('../plugins/codex-pet/public/room.js')
 const {folder,seconds,size,fps}=require('./clips.cjs')
 process.chdir(path.resolve(__dirname,'..'))
 const plan=[
-  ['palette','rocket','top-hat','balloon-dog','ribbon'],
-  ['embroider','pour','story-train','teddy'],
-  ['pendulum','jellyfish','surfboard','gears','bubble-rings']
+  ['options','checklist','gold-star','wing-warm'],
+  ['chess','proofread','arms-crossed','counterexample'],
+  ['rice','open-source','full-belly','eureka']
 ]
 const count=list=>list.reduce((n,k)=>n+Math.round(seconds(k)*fps),0)
 const frames=count(plan[0])

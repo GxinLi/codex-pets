@@ -61,6 +61,7 @@ function link(room,update,{host,remotePort=47431,titles=false,start=spawn,retry=
       if(proc!==child||closed)return
       clearTimeout(hint)
       child=null
+      room.endSource('remote')
       reader?.close();reader=null
       if(useTitles&&Number.isInteger(code)&&code!==255){
         useTitles=false
@@ -77,6 +78,7 @@ function link(room,update,{host,remotePort=47431,titles=false,start=spawn,retry=
     clearTimeout(timer);clearTimeout(hint)
     const old=child
     child=null
+    room.endSource('remote')
     reader?.close();reader=null
     old?.kill()
   }

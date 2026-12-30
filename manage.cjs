@@ -80,7 +80,8 @@ async function report(){
   }
   const who=s.enabled.map(id=>cast[id]?.name).join('、')
   console.log((state.desktop?'桌面端':'网页端')+'已连接  ·  '+who+'  ·  '+s.size+' px')
-  console.log('碎碎念 '+(s.interval?s.interval+' 秒':'关闭')+'  ·  散步 '+(s.roam?'开':'关'))
+  if(state.connection)console.log(state.connection)
+  console.log(state.linked&&s.autoSleep?'联动时无任务就睡觉 · 已暂停自动碎碎念和散步':'碎碎念 '+(s.interval?s.interval+' 秒':'关闭')+'  ·  散步 '+(s.roam?'开':'关'))
   return s
 }
 async function request(route,payload){
@@ -103,6 +104,7 @@ function choice(key,s){
   if(key==='a')return {type:'play',id:'all',value:'special'}
   if(key==='b')return {type:'home'}
   if(key==='c')return {type:'chatter',id:'all'}
+  if(key==='d')return {type:'autoSleep',value:!s.autoSleep}
   throw Error('请选择菜单里的编号。')
 }
 async function main(arg){
@@ -114,7 +116,7 @@ async function main(arg){
     console.log('  1 开启插件   2 禁用插件   h 打开 Codex 审阅 Hooks   r 刷新   0 退出')
     if(settings){
       console.log('  3 白龙显隐   4 橘子显隐   5 大肥鱼显隐   6 切换大小   7 切换碎碎念间隔')
-      console.log('  8 自动散步   a 招牌动作     b 归位       c 说句话')
+      console.log('  8 自动散步   a 招牌动作     b 归位       c 说句话   d 无任务时睡觉')
     }
     const rl=readline.createInterface({input:process.stdin,output:process.stdout})
     const key=await rl.question('请选择 › ').then(x=>x.trim().toLowerCase()).finally(()=>rl.close())

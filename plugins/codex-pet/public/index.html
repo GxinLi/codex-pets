@@ -6,22 +6,25 @@
   <title>桌角小队 · Codex Pet</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="room.css">
-  <script defer src="rig/props.js"></script>
+  <script defer src="rig/sequence.js"></script>
   <script defer src="rig/dragon.js"></script>
   <script defer src="rig/orange.js"></script>
   <script defer src="rig/whale.js"></script>
   <script defer src="rig/actions.js"></script>
   <script defer src="room.js"></script>
   <script defer src="rig/atlas.js"></script>
+  <script defer src="rig/gestures.js"></script>
+  <script defer src="rig/movement.js"></script>
   <script defer src="rig/motion.js"></script>
-  <script defer src="rig/skin.js"></script>
+  <script defer src="rig/turns.js"></script>
+  <script defer src="rig/cels.js"></script>
   <script defer src="rig/render.js"></script>
   <script defer src="rig/stage.js"></script>
   <script defer src="ui.js"></script>
 </head>
 <body>
   <header>
-    <h1><img src="mark.svg" width="42" height="42" alt="">桌角小队</h1>
+    <h1><img src="icon.png" width="42" height="42" alt="">桌角小队</h1>
     <span class="wordmark">CODEX PET</span>
     <div class="spacer"></div>
     <span id="connection"><i></i><span>连接中</span></span>
@@ -52,6 +55,9 @@
         <div class="heading"><h2>小队设置</h2><div class="spacer"></div><button class="text" id="reset">恢复默认</button></div>
         <div id="members" aria-label="同屏成员"></div>
         <div class="row"><span id="sizeLabel">全体大小</span><div class="seg" id="sizes"></div></div>
+        <label class="row" for="linkCodex" title="只读提醒任务完成、待审批和待回复。关闭后停止监听，桌宠独立活动。">自动联动 Codex（只读）<input type="checkbox" id="linkCodex" role="switch"></label>
+        <div class="row" id="monitor"><span>当前状态</span><span id="source"></span></div>
+        <label class="row" for="autoSleep">联动时无任务就睡觉<input type="checkbox" id="autoSleep" role="switch"></label>
         <label class="row" for="interval">自动碎碎念
           <select id="interval">
             <option value="0">关闭</option><option value="30">每 30 秒</option>
@@ -59,8 +65,6 @@
           </select>
         </label>
         <label class="row" for="roam">空闲时散步<input type="checkbox" id="roam" role="switch"></label>
-        <div class="row"><span>任务提醒</span><span>仅宠物气泡</span></div>
-        <div class="row" id="monitor"><span>任务来源</span><span id="source"></span></div>
       </section>
     </div>
     <footer id="help" role="status"></footer>

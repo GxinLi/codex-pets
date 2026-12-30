@@ -1,12 +1,43 @@
 'use strict'
 // Keep only the fields needed to interpret Desktop snapshots and structural
-// patches. In particular, never apply a patch to a chat item, prompt or path.
+// patches. Item metadata is reduced to a gesture phase and an active flag.
 const {createHash}=require('node:crypto')
 const {shortTitle}=require('./titles.cjs')
 
 const digest=value=>createHash('sha256').update(value).digest('hex').slice(0,16)
 const token=value=>typeof value==='string'&&value.length<=256?value:''
-const turn={turnId:token,id:token,status:token}
+const phases=new Map([
+  ['reasoning','think'],['plan','think'],['fileChange','edit'],
+  ['commandExecution','run'],['contextCompaction','compact'],
+  ['mcpToolCall','work'],['dynamicToolCall','work'],['webSearch','work'],
+  ['agentMessage','work'],['collabToolCall','work'],['collabAgentToolCall','work']
+])
+const item={
+  type:value=>phases.get(value)||'',
+  status:value=>value==='inProgress'||value==='running'
+}
+const timestamp=value=>Number.isFinite(value)&&value>0?value:0
+const turn={turnId:token,id:token,status:token,items:[item],
+  startedAt:timestamp,completedAt:timestamp,startedAtMs:timestamp,completedAtMs:timestamp}
+// Desktop supplies Unix seconds or milliseconds depending on the source.
+function milliseconds(value){
+  return timestamp(value)*(value<1e11?1000:1)
+}
+function fresh(time,since,now){
+  return time>since&&time>=now-15000&&time<=now+1000
+}
+function workingPhase(turn){
+  // Several tools can overlap. Prefer a still-running operation even
+  // when another one has just finished.
+  let fallback
+  for(let i=(turn.items?.length||0)-1;i>=0;i--){
+    const entry=turn.items[i]
+    if(!entry?.type)continue
+    if(entry.status)return entry.type
+    fallback??=entry.status===false?'think':entry.type
+  }
+  return fallback||'work'
+}
 const entities=Symbol('entities')
 const index=k=>Number.isSafeInteger(k)&&k>=0&&k<4096
 function schema(titles){
@@ -84,7 +115,7 @@ function waiting(state,id){
   return ''
 }
 
-function activity(room,{titles=true}={}){
+function activity(room,{titles=true,since=Date.now()}={}){
   const shape=schema(titles)
   const sessions=new Map()
   let lastScan
@@ -109,12 +140,15 @@ function activity(room,{titles=true}={}){
     sessions.set(sid,s)
     return s
   }
-  function accept(s,id,status,kind,title,recent=false){
+  function accept(s,id,status,kind,title,recent=false,phase='work'){
     const tid=digest(id)
+    // Once an explicit terminal state was accepted, lagging samples of
+    // that turn must not mark the session busy again.
+    if(tid===s.tid&&!s.running&&!(recent&&status==='completed'))return
     const send=phase=>room.event({sid:s.sid,tid,phase},titles&&title?()=>title:s.local&&titles?undefined:null,
       kind,s.local?'local':'remote')
     if(s.running&&s.tid!==tid)send('end')
-    if(status==='inProgress')send(kind?'ask':'think')
+    if(status==='inProgress')send(kind?'ask':phase)
     else if(status==='completed'&&(recent||s.running||s.tid&&s.tid!==tid))send('done')
     else if(s.running&&s.tid===tid)send('interrupt')
     s.tid=tid
@@ -146,17 +180,31 @@ function activity(room,{titles=true}={}){
     }
     const t=latest(state),tid=t?.turnId||t?.id
     const runtime=state.threadRuntimeStatus?.type
-    if(runtime==='systemError'||runtime==='notLoaded'){
+    if(runtime==='systemError'||runtime==='notLoaded'&&t?.status!=='completed'){
       forget(s.sid)
       return
     }
     // An optimistic turn can lack its ID until Desktop acknowledges the start.
-    if(!tid||!['inProgress','completed','failed','interrupted','cancelled'].includes(t.status))return
-    accept(s,tid,t.status,t.status==='inProgress'?waiting(state,tid):'',state.title)
+    if(!tid){s.optimistic=t?.status==='inProgress';return}
+    if(!['inProgress','completed','failed','interrupted','cancelled'].includes(t.status))return
+    if(s.superseded===digest(tid))return
+    // The first snapshot can already be terminal for a quick turn. Only
+    // trust a fresh timestamp or an observed optimistic start, never the
+    // arrival time of a historical snapshot.
+    const completed=t.completedAtMs||milliseconds(t.completedAt)
+    const started=t.startedAtMs||milliseconds(t.startedAt)
+    const recent=!s.tid&&(s.optimistic||fresh(completed||started,since,Date.now()))
+    s.optimistic=false
+    accept(s,tid,t.status,t.status==='inProgress'?waiting(state,tid):'',state.title,recent,workingPhase(t))
   }
-  function local(rows,follow,now=Date.now()){
+  function local(rows,follow,now=Date.now(),detached=false){
     const seen=new Set()
     for(const row of rows){
+      const started=milliseconds(row.started_at)
+      const completed=milliseconds(row.completed_at)||(row.status==='completed'?started:0)
+      // A database left behind by a closed app is not evidence of a live
+      // session. While waiting for IPC, only track activity since startup.
+      if(detached&&(completed||started)<=since)continue
       const s=session('local',row.id)
       seen.add(s.sid)
       const signature=row.turnId+'/'+row.status
@@ -166,18 +214,29 @@ function activity(room,{titles=true}={}){
       s.db=signature
       // Disk can lag behind the live stream. Never let an older local row
       // replace a wait or announce an old completion after a new IPC turn.
-      if(s.state&&s.tid&&s.tid!==digest(row.turnId)&&(initial||s.running||row.status!=='inProgress'))continue
+      const recent=lastScan===undefined?fresh(completed,since,now):
+        now-lastScan<15000&&completed>=Math.floor(lastScan/1000)*1000&&completed<=Math.ceil(now/1000)*1000
+      if(s.state&&s.tid&&s.tid!==digest(row.turnId)){
+        // An idle stream can miss a complete, later turn between two reads.
+        // Ignore any subsequently arriving title/item deltas for its old tail.
+        if(s.running||!recent&&(initial||row.status!=='inProgress'))continue
+        const streamTurn=latest(s.state)
+        const streamId=streamTurn?.turnId||streamTurn?.id
+        if(streamId)s.superseded=digest(streamId)
+      }
       if(row.status==='inProgress'&&s.state&&s.running)continue
-      const recent=!s.tid&&now-lastScan<15000&&row.completed_at>=Math.floor(lastScan/1000)&&
-        row.completed_at<=Math.ceil(now/1000)
       accept(s,row.turnId,row.status,'',titles?shortTitle(row.name):'',recent)
     }
     for(const s of sessions.values())if(s.db&&!s.state&&!seen.has(s.sid))forget(s.sid)
     lastScan=now
   }
-  function disconnect(){
+  function disconnect(includingLocal=false){
+    // A fresh connection must first establish a baseline, even if it
+    // comes back within the normal two-second index polling interval.
+    since=Date.now()
+    if(includingLocal)lastScan=undefined
     for(const s of sessions.values()){
-      if(s.owner||s.state)forget(s.sid)
+      if(includingLocal||s.owner||s.state)forget(s.sid)
     }
   }
   return {stream,local,disconnect,archive(host,id){forget(session(host,id).sid)}}

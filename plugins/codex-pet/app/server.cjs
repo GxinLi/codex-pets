@@ -62,18 +62,58 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
   titles=process.env.CODEX_PET_TITLES!=='0'} = {}) {
   const file = directory && path.join(directory,'settings.json')
   const clients = new Set()
-  let previous = '', connection = '', watch
+  let previous = '', connection = '独立陪伴', watch, options
   const saved=(file && read(file)) || {}
-  const room = new Room(saved,publish,Date.now,titles?sid=>sid==='decade0000000000'?'桌宠演示':sessionName(sid):null)
-  const state = () => ({...room.snapshot(), desktop, connection})
-  function observe(options){
-    watch=require('./monitor.cjs').monitor(room,status=>{connection=status;publish()},options)
-    return watch.open()
+  const demo='decade0000000000'
+  const room = new Room(saved,publish,Date.now,titles?sid=>sid===demo?'桌宠演示':sessionName(sid):null,false)
+  // Persist the opt-out separately from the transient IPC state. A reset
+  // of sizes and gestures should never opt a user back into monitoring.
+  let linkCodex=saved.linkCodex!==false
+  const locked=()=>options?.mode==='standalone'
+  const state = () => ({...room.snapshot(), desktop, connection,
+    linkCodex:linkCodex&&!locked(),linkLocked:locked()})
+  function detach(){
+    const old=watch
+    watch=null
+    old?.close()
+  }
+  async function observe(config){
+    options=config
+    detach()
+    if(!linkCodex||locked()){
+      room.stopMonitoring()
+      connection='独立陪伴'
+      publish()
+      return
+    }
+    const current=watch=require('./monitor.cjs').monitor(room,(status,ready)=>{
+      if(watch!==current)return
+      connection=status
+      // A configured hook listener alone cannot confirm a Desktop connection.
+      room.setLinked(ready,config.mode==='auto')
+      publish()
+    },options)
+    try{await current.open()}
+    catch{
+      if(watch!==current)return
+      detach()
+      room.stopMonitoring()
+      connection='独立陪伴 · 连接失败'
+      publish()
+    }
+  }
+  function setLink(value){
+    if(typeof value!=='boolean'||locked()||!options)return false
+    if(value===linkCodex)return true
+    linkCodex=value
+    void observe(options)
+    return true
   }
   function publish() {
     const snapshot = state()
-    const settings = JSON.stringify(snapshot.settings)
-    if (file && settings !== previous) save(file,snapshot.settings)
+    const preferences={...snapshot.settings,linkCodex}
+    const settings = JSON.stringify(preferences)
+    if (file && settings !== previous) save(file,preferences)
     previous = settings
     for (const response of clients) response.write('data: '+JSON.stringify({snapshot})+'\n\n')
     onChange?.(snapshot)
@@ -96,6 +136,8 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
     if (req.method === 'POST' && ['/hook','/control'].includes(route)) {
       return handleCommand(req,res,data=>{
         if(route==='/control' && onHome && data.type==='home'){onHome();return true}
+        if(route==='/control' && data.type==='linkCodex')return setLink(data.value)
+        if(route==='/hook' && (!linkCodex||locked()) && data.sid!==demo)return false
         return route==='/hook'?room.event(data):room.command(data)
       })
     }
@@ -138,7 +180,7 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
   tick.unref()
   pulse.unref()
   function close() {
-    watch?.close()
+    detach()
     clearInterval(tick)
     clearInterval(pulse)
     for (const res of clients) res.end()
@@ -149,7 +191,11 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
     server.once('error',reject)
     server.listen(port,'127.0.0.1',()=>resolve('http://127.0.0.1:'+server.address().port))
   })
-  return { listen, close, room, state, observe, reconnect:()=>watch?.reconnect() }
+  function reconnect(){
+    if(watch)watch.reconnect()
+    else if(options&&linkCodex&&!locked())void observe(options)
+  }
+  return { listen, close, room, state, observe, setLink, reconnect }
 }
 async function main() {
   const options=require('./config.cjs').settings(runtimeDir)

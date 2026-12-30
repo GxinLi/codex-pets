@@ -1,6 +1,7 @@
 'use strict'
 const fs=require('node:fs')
 const path=require('node:path')
+const {shortTitle}=require('./titles.cjs')
 
 // Optional support for starting the pets after a local turn has already
 // begun. Never open a new database, scan rollouts or select message items.
@@ -13,22 +14,43 @@ function localTurns(home,titles){
   function close(){db.close();turns?.close()}
   try{
     turns=new DatabaseSync(history,{readOnly:true})
-    const recent=db.prepare(`SELECT id${titles?', name':''} FROM threads
-      WHERE archived=0 AND agent_nickname IS NULL AND thread_source='user'
-        AND originator IN ('Codex Desktop','Codex App','ChatGPT Desktop','codex_desktop')
+    // Some Desktop builds omit the optional display name or leave the
+    // source unset for older conversations. Never substitute message text.
+    const columns=new Set(db.prepare('PRAGMA table_info(threads)').all().map(c=>c.name))
+    const main=['archived=0',"originator COLLATE NOCASE IN ('Codex Desktop','Codex App','ChatGPT Desktop','codex_desktop')"]
+    if(columns.has('agent_nickname'))main.push('agent_nickname IS NULL')
+    if(columns.has('thread_source'))main.push("(thread_source='user' OR thread_source IS NULL)")
+    if(columns.has('attached_thread_parent_id'))main.push('attached_thread_parent_id IS NULL')
+    const withNames=titles&&columns.has('name')
+    const recent=db.prepare(`SELECT id${withNames?', name':''} FROM threads
+      WHERE ${main.join(' AND ')}
       ORDER BY updated_at DESC LIMIT 128`)
-    const last=turns.prepare(`SELECT turn_id AS turnId, status, started_at, completed_at FROM thread_turns
+    const hasEnd=turns.prepare('PRAGMA table_info(thread_turns)').all().some(c=>c.name==='completed_at')
+    const last=turns.prepare(`SELECT turn_id AS turnId, status, started_at, ${hasEnd?'completed_at':'NULL AS completed_at'} FROM thread_turns
       WHERE thread_id=? ORDER BY rollout_ordinal DESC LIMIT 1`)
+    const stateVersion=db.prepare('PRAGMA data_version')
+    const historyVersion=turns.prepare('PRAGMA data_version')
+    let previous,cache=[]
     function read(now=Date.now()){
-      const rows=[]
-      for(const thread of recent.all()){
-        const turn=last.get(thread.id)
-        if(!turn?.turnId)continue
-        // Abandoned turns can remain inProgress after a crash.
-        if(turn.status==='inProgress'&&turn.started_at<now/1000-3600)continue
-        rows.push({...thread,...turn})
+      // Avoid up to 128 synchronous lookups on the window thread while
+      // Desktop is closed or idle. Changes on either connection invalidate.
+      const version=stateVersion.get().data_version+'/'+historyVersion.get().data_version
+      if(version!==previous){
+        const rows=[]
+        for(const thread of recent.all()){
+          const turn=last.get(thread.id)
+          if(!turn?.turnId)continue
+          if(withNames)thread.name=shortTitle(thread.name)
+          rows.push({...thread,...turn})
+        }
+        cache=rows
+        previous=version
       }
-      return rows
+      // Abandoned turns can remain inProgress after a crash.
+      return cache.filter(turn=>{
+        const started=turn.started_at<1e11?turn.started_at*1000:turn.started_at
+        return turn.status!=='inProgress'||started>=now-3600000
+      })
     }
     return {read,close}
   }catch(e){close();throw e}

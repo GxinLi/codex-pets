@@ -1,6 +1,6 @@
 //go:build windows
 
-// Small, opt-in session watcher. Only this process stays loaded between Codex sessions.
+// Start the companion directly or manage the optional Codex session watcher.
 package main
 
 import (
@@ -142,6 +142,17 @@ func watch(base, enabled string) error {
 	}
 }
 
+func launch(base string) error {
+	// No owner marker. Closing Desktop must not end a manual session.
+	cmd := exec.Command(filepath.Join(base, "App", "PetRoom.exe"))
+	cmd.Dir = base
+	cmd.Env = append(os.Environ(), "PET_ROOM_OWNER=")
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
 func run() error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -152,6 +163,17 @@ func run() error {
 	flag := filepath.Join(dir, "follow")
 	if len(os.Args) == 2 && os.Args[1] == "--watch" {
 		return watch(base, flag)
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--start" {
+		return launch(base)
+	}
+	switch prompt("现在启动桌角小队吗？\n\n是  ·  立即启动。无需打开 Codex，关闭 Codex 后桌宠也会留下。默认自动连接，仅读取任务状态和可选短标题。右键桌宠可关闭联动。\n\n否  ·  设置是否跟随 Codex 启动和退出。\n取消  ·  返回。", 3|0x20) {
+	case 6:
+		return launch(base)
+	case 7:
+		// Continue to the opt-in watcher settings.
+	default:
+		return nil
 	}
 	msg := "让三只桌宠跟随本机 Codex 启动和退出吗？\n\n是  ·  在当前用户的启动文件夹添加登录快捷方式，启用轻量检测程序。桌宠默认通过 Codex 桌面应用同时观察本机和远程任务，无需另连 SSH。\n\n桌面广播可能包含对话内容。桌宠仅提取任务状态、标识及可选短标题，也会只读检查本机轮次元数据。独立 SSH 连接仅在手动选择兼容模式并配置主机后启用。\n\n否  ·  取消跟随并移除快捷方式。\n取消  ·  保持当前设置。"
 	choice := prompt(msg, 3|0x20)
@@ -183,7 +205,7 @@ func run() error {
 	if err := exec.Command(exe, "--watch").Start(); err != nil {
 		return err
 	}
-	prompt("已开启跟随。照常打开 Codex 即可，无需再启动桌宠。右键单只宠物可查看连接状态和设置。\n\n保留当前文件夹。要卸载，请再次双击 CodexPets.exe，选择“否”。", 0x40)
+	prompt("已开启跟随。照常打开 Codex 即可，无需再启动桌宠。右键单只宠物可查看连接状态和设置。\n\n要取消跟随，请再次双击 CodexPets.exe，连续选择两次“否”。", 0x40)
 	return nil
 }
 func main() {

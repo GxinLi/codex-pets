@@ -4,18 +4,23 @@ const {encode,motion,character}=require('./export.cjs')
 const fs=require('node:fs')
 const sharp=require('sharp')
 const ids=Object.keys(motion.models)
-const width=1200,height=400,fps=60,seconds=25
+const width=1200,height=400,fps=60
 const movie='preview/trio.mp4'
+const {lengths}=motion
+const workAt=.38+lengths.wave,doneAt=workAt+lengths.work
+const teaAt=doneAt+lengths.done,walkAt=teaAt+lengths.ramen
+const danceAt=walkAt+lengths.walk,specialAt=danceAt+lengths.dance
+const restAt=specialAt+lengths.special,seconds=Math.ceil(restAt+1)
 const cues=[
   [.38,'wave','wave','wave'],
-  [3.56,'work','think','work'],
-  [5.15,'work','think','ask'],
-  [6.98,'done','done','done'],
-  [9.4,'tea','ramen','sleep'],
-  [14.23,'walk','idle','wave'],
-  [15.42,'dance','dance','dance'],
-  [18.73,'special','special','special'],
-  [23.38,'idle','idle','idle']
+  [workAt,'work','think','work'],
+  [doneAt-lengths.ask,'work','think','ask'],
+  [doneAt,'done','done','done'],
+  [teaAt,'tea','ramen','sleep'],
+  [walkAt,'walk','idle','wave'],
+  [danceAt,'dance','dance','dance'],
+  [specialAt,'special','special','special'],
+  [restAt,'idle','idle','idle']
 ]
 // Use the same clock at both ends of the cut, including the secondary motion.
 function cueTime(row,index){return row[0]+[0,.09,.18][index]}
@@ -55,7 +60,7 @@ async function gallery(){
       }
       const {pose,name,amount}=player.frame(t)
       // One step to join the dance, followed by a gentle return on the beat.
-      const step=j?0:motion.bell(t,14.3,15.53,15.67,17.05)
+      const step=j?0:motion.bell(t,walkAt,danceAt,danceAt+.14,danceAt+1.52)
       const x=[238,600,962][j]+49*step
       shade(c,x+pose.dx*.7,pose)
       c.save();c.translate(x-176,27);c.scale(1.1,1.1)
@@ -63,7 +68,7 @@ async function gallery(){
     }
     if(!i)fs.writeFileSync('preview/trio.png',canvas.toBuffer('image/png'))
   },['-an','-c:v','libx264','-preset','fast','-threads','4','-crf','15','-pix_fmt','yuv420p','-movflags','+faststart',movie])
-  // A compact, seamless four-second preview of the signature actions.
+  // One seamless loop at the actual tempo of the signature actions.
   const frames=motion.lengths.special*25
   await encode(840,280,25,frames,(c,i)=>{
     const n=i/frames

@@ -6,7 +6,7 @@
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Codex Pets · 桌角小队",
-    "shortDescription": "三只可独立拖动和随机活动的桌宠，支持碎碎念和任务提醒",
+    "shortDescription": "三只桌宠跟随 Codex 任务切换动作，空闲就睡觉，等待和完成时冒气泡",
     "category": "Productivity",
     "brandColor": "#147D71",
     "defaultPrompt": [

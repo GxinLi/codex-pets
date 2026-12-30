@@ -89,6 +89,5 @@ async function build(id) {
 if (require.main === module) (async()=>{
   for(const id of ids) await build(id)
   await sharp('art/meadow.png').webp({quality:91}).toFile('plugins/codex-pet/public/meadow.webp')
-  await sharp('art/frames/deepseek/idle-1.png').resize(128).png().toFile('plugins/codex-pet/public/icon.png')
 })()
 module.exports = { ids }

@@ -8,7 +8,7 @@ const net=require('node:net')
 const {setTimeout:delay}=require('node:timers/promises')
 const {Room}=require('../plugins/codex-pet/public/room.js')
 const {activity}=require('../plugins/codex-pet/app/activity.cjs')
-const {frame,decoder,endpoint}=require('../plugins/codex-pet/app/application.cjs')
+const {application,frame,decoder,endpoint}=require('../plugins/codex-pet/app/application.cjs')
 const {localTurns}=require('../plugins/codex-pet/app/local.cjs')
 const {reduceHook}=require('../plugins/codex-pet/hooks/relay.cjs')
 const {create}=require('../plugins/codex-pet/app/server.cjs')
@@ -112,6 +112,124 @@ async function until(fn){
   for(let i=0;i<150;i++){if(fn())return;await delay(10)}
   assert.fail('timed out waiting for a Desktop event')
 }
+test('a manually started room attaches to a later pipe and reports the first remote turn',async t=>{
+  const pipe=process.platform==='win32'?String.raw`\\.\pipe\pet-late-`+process.pid:'/tmp/pet-late-'+process.pid+'.sock'
+  const service=create({directory:null,port:0,desktop:true,titles:false})
+  let attempts=0,peer
+  const router=net.createServer(socket=>{
+    peer=socket
+    socket.on('error',()=>{})
+    socket.on('data',decoder(message=>{
+      if(message.method==='initialize')socket.write(frame({type:'response',requestId:message.requestId,
+        resultType:'success',result:{clientId:'pets'}}))
+    }))
+  })
+  t.after(()=>{service.close();peer?.destroy();router.close()})
+  await service.observe({mode:'auto',retry:10,openLocal:()=>null,
+    connect:()=>{attempts++;return net.createConnection(pipe)}})
+  await until(()=>attempts>=2)
+  assert.equal(service.state().linked,false)
+  assert(Object.values(service.state().pets).every(p=>!p.bubble))
+  await new Promise((resolve,reject)=>router.once('error',reject).listen(pipe,resolve))
+  await until(()=>service.state().linked)
+  assert.equal(service.state().pets.gpt.phase,'connected')
+  const message=change=>frame({type:'broadcast',sourceClientId:'desktop',method:'thread-stream-state-changed',
+    params:{hostId:'remote',threadId:'thread',change}})
+  peer.write(Buffer.concat([message(snapshot('fast','inProgress')),message(change(1,finish)),message(change(1,finish))]))
+  await until(()=>service.state().recent.length>0)
+  assert.equal(service.state().pets.gpt.phase,'done')
+  assert.match(service.state().pets.gpt.bubble,/已完成/)
+  assert.deepEqual(service.state().recent.map(r=>[r.phase,r.source]),[['done','remote']])
+  peer.destroy()
+  await until(()=>!service.state().linked)
+  assert.equal(service.state().running,0)
+})
+
+test('the first fresh, timestamped completion is reported without replaying unrelated history',()=>{
+  const room=new Room(),now=Date.now(),state=activity(room,{since:now-5000})
+  for(const [id,stamp] of [['history',{completedAtMs:now-6000}],['ms',{completedAtMs:now-250}],
+                          ['sec',{completedAt:Math.floor(now/1000)}],['unknown',{}]]){
+    const first=snapshot('quick','completed',[],{turns:[{id:'quick',status:'completed',...stamp}]})
+    state.stream('remote',id,'owner',first)
+    state.stream('remote',id,'owner',{...first,revision:2})
+  }
+  assert.deepEqual(room.recent.map(r=>r.phase),['done','done'])
+  send(state,'remote',snapshot(null,'inProgress'))
+  send(state,'remote',change(1,replace(['turns',0,'turnId'],'new'),finish))
+  assert.equal(room.recent.length,3)
+})
+
+test('an idle IPC snapshot cannot mask a new local completion or replay its old tail',()=>{
+  const room=new Room(),state=activity(room)
+  const row=(turnId,completed_at)=>({id:'thread',turnId,status:'completed',completed_at})
+  const scan=(turnId,time)=>state.local([row(turnId,time)],()=>{},time*1000)
+  send(state,'local',snapshot('past','completed'))
+  scan('past',100)
+  scan('fast',102)
+  scan('another',103)
+  send(state,'local',change(1,replace(['title'],'old title')))
+  scan('another',104)
+  assert.deepEqual(room.recent.map(r=>[r.phase,r.source]),[['done','local'],['done','local']])
+  send(state,'local',change(2,replace(['turns',0],{turnId:'active',status:'inProgress'}),flags('waitingOnApproval')))
+  scan('late-disk',106)
+  assert.equal(room.snapshot().running,1)
+  assert.equal(room.recent[0].kind,'approval')
+})
+
+test('a local turn started during pipe discovery can finish without a completion timestamp',()=>{
+  const room=new Room(),state=activity(room,{since:100000})
+  const scan=(status,now)=>state.local([
+    {id:'thread',turnId:'turn',started_at:101,status},
+    {id:'old',turnId:'old',started_at:95,status:'completed'}
+  ],()=>{},now,true)
+  scan('inProgress',102000)
+  assert.equal(room.snapshot().running,1)
+  scan('completed',104000)
+  scan('completed',106000)
+  assert.equal(room.snapshot().running,0)
+  assert.deepEqual(room.recent.map(r=>[r.phase,r.source]),[['done','local']])
+})
+
+test('a late local index covers startup and failed pipe attempts without waking stale tasks',async t=>{
+  let DatabaseSync
+  try{({DatabaseSync}=require('node:sqlite'))}catch{return t.skip('SQLite unavailable')}
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'pet-start-'))
+  const service=create({directory:null,port:0})
+  let history,attempts=0
+  t.after(()=>{service.close();history?.close();fs.rmSync(home,{recursive:true,force:true})})
+  await service.observe({mode:'auto',home,retry:5,interval:10,
+    connect:()=>{attempts++;throw Error('Desktop pipe unavailable')}})
+  await until(()=>attempts>1)
+  const db=new DatabaseSync(path.join(home,'state_5.sqlite'))
+  db.exec(`CREATE TABLE threads(id,archived,originator,updated_at);
+    INSERT INTO threads VALUES ('live',0,'Codex Desktop',3),('old',0,'Codex Desktop',1),
+    ('fast',0,'codex desktop',2),('other',0,'codex_cli_rs',4);`)
+  db.close()
+  history=new DatabaseSync(path.join(home,'thread_history_1.sqlite'))
+  history.exec('CREATE TABLE thread_turns(thread_id,turn_id,status,started_at,completed_at,rollout_ordinal)')
+  const add=history.prepare("INSERT INTO thread_turns VALUES (?, 'turn', ?, ?, ?, 1)")
+  const now=Date.now()
+  add.run('old','inProgress',now-120000,null)
+  add.run('other','completed',now,now)
+  add.run('fast','completed',now,now)
+  add.run('live','inProgress',now,null)
+  await until(()=>service.state().running===1&&service.state().recent.length===1)
+  const count=attempts
+  await until(()=>attempts>count)
+  assert.equal(service.state().linked,false)
+  assert.equal(service.state().running,1)
+  assert(Object.values(service.state().pets).every(p=>p.phase!=='connected'))
+  history.prepare("UPDATE thread_turns SET status='completed',completed_at=? WHERE thread_id='live'").run(Date.now())
+  await until(()=>service.state().recent.length===2)
+  assert.equal(service.state().running,0)
+  assert.deepEqual(service.state().recent.map(r=>[r.source,r.phase]),[['local','done'],['local','done']])
+  assert(service.setLink(false))
+  const stopped=attempts
+  await delay(40)
+  assert.equal(attempts,stopped)
+  assert.equal(service.state().connection,'独立陪伴')
+})
+
 test('real pipe to loopback service, app-only startup, read-only handshake, reconnect and shutdown',async t=>{
   // Keep the Unix socket path short even when TMPDIR points at this checkout.
   const pipe=process.platform==='win32'?String.raw`\\.\pipe\pet-test-`+process.pid:'/tmp/pet-'+process.pid+'.sock'
@@ -147,6 +265,22 @@ test('real pipe to loopback service, app-only startup, read-only handshake, reco
   assert.deepEqual(incoming.map(i=>i.method||i.type),['initialize','client-discovery-response','thread-stream-following-changed'])
   assert.deepEqual(incoming[1].response,{canHandle:false})
   assert.equal(incoming[2].params.following,true)
+  // Drive the real control endpoint during an approval. No pet command
+  // should travel back over the Desktop connection or answer that request.
+  for(const [type,id,value,expected=204] of [
+    ['play','claude','chess'],['size','all',192],['sleep','gpt'],['hide','claude'],
+    ['autoSleep',null,false],['reset'],['turn/start','all',null,400],
+    ['turn/interrupt','gpt',null,400],['approval','gpt','accept',400]
+  ]){
+    const response=await fetch(url+'/control',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Pet-Client':'1'},
+      body:JSON.stringify({type,id,value})})
+    assert.equal(response.status,expected,type)
+  }
+  await delay(30)
+  assert.equal(incoming.length,3)
+  assert.equal(service.state().running,1)
+  assert.equal(Object.values(service.state().pets).filter(p=>p.phase==='ask').length,1)
   pipes.at(-1).destroy()
   await until(()=>service.state().running===0&&pipes.length===2&&service.state().connection.includes('整个应用'))
   await until(()=>incoming.filter(msg=>msg.method==='thread-stream-following-changed').length===2)
@@ -178,8 +312,7 @@ test('local read-only metadata selects desktop main threads and never overrides 
   history.exec(`CREATE TABLE thread_turns(thread_id,turn_id,status,started_at,rollout_ordinal);
     INSERT INTO thread_turns VALUES ('thread','old','completed',900,0),
     ('thread','turn','inProgress',8000,1),('sub','t','inProgress',8000,1),
-    ('cli','t','inProgress',8000,1),('old','t','inProgress',8000,1),('stale','t','inProgress',1,1);
-    ALTER TABLE thread_turns ADD COLUMN completed_at;`)
+    ('cli','t','inProgress',8000,1),('old','t','inProgress',8000,1),('stale','t','inProgress',1,1);`)
   const source=localTurns(home,false)
   t.after(()=>{source.close();history.close()})
   const room=new Room()
@@ -223,4 +356,63 @@ test('local hooks and live state refine the same request without replaying it',(
   room.event(ask)
   assert.deepEqual(room.recent.map(r=>r.kind),['approval'])
   assert.equal(room.snapshot().pets.gpt.bubble,'需要你审批')
+})
+
+test('item metadata drives motion without reading content or retaining command text',()=>{
+  let now=0
+  const room=new Room({},()=>{},()=>now),state=activity(room,{titles:false})
+  const push=data=>send(state,'local',data)
+  const check=phase=>{
+    now+=2500;room.tick()
+    const {pets}=room.snapshot()
+    assert.equal(pets.gpt.phase,phase)
+    assert(!pets.gpt.bubble)
+    assert(!JSON.stringify(room.snapshot()).includes('PRIVATE'))
+  }
+  const items=[{type:'reasoning',get text(){assert.fail('read reasoning')}}]
+  push(snapshot('a','inProgress',[],{turns:[{turnId:'a',status:'inProgress',items}]}))
+  check('think')
+  const add=(i,value)=>({op:'add',path:['turns',0,'items',i],value})
+  const completed=i=>replace(['turns',0,'items',i,'status'],'completed')
+  push(change(1,add(1,{type:'commandExecution',status:'inProgress',
+    get command(){assert.fail('read command')},cwd:'PRIVATE'})))
+  check('run')
+  push(change(2,add(2,{type:'fileChange',status:'inProgress',
+    get changes(){assert.fail('read changes')}})))
+  check('edit')
+  push(change(3,completed(2)))
+  check('run')
+  push(change(4,completed(1)))
+  check('think')
+  push(change(5,add(3,{type:'contextCompaction'})))
+  check('compact')
+  push(change(6,replace(['turns',0,'items'],[{type:'futureItem',status:'inProgress'}])))
+  check('work')
+  state.disconnect()
+  assert(Object.values(room.snapshot().pets).every(p=>p.asleep))
+  assert.deepEqual(room.recent,[])
+})
+
+test('losing the local index clears its work while a remote turn stays active',async t=>{
+  const room=new Room()
+  let reads=0,closed=false
+  const pipe=new net.Socket()
+  const watcher=application(room,()=>{},{
+    connect:()=>pipe,interval:15,
+    openLocal:()=>({
+      read(){
+        if(++reads>1)throw Error('index unavailable')
+        return [{id:'one',turnId:'turn',status:'inProgress'}]
+      },
+      close(){closed=true}
+    })
+  })
+  t.after(()=>watcher.close())
+  watcher.open()
+  assert.equal(room.snapshot().pets.gpt.phase,'work')
+  room.event({sid:'1'.repeat(16),tid:'b'.repeat(16),phase:'edit'},null,'','remote')
+  await until(()=>closed)
+  assert.deepEqual(room.snapshot().sources,{local:0,remote:1})
+  assert(room.snapshot().pets.gpt.asleep)
+  assert.deepEqual(room.recent,[])
 })

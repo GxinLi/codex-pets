@@ -62,11 +62,11 @@ const PetSkin=(()=>{
     const lively=['dance','jump','kick','clap','puddle'].includes(key)
     // Lift off at the feet. Never squeeze the face or stretch the torso
     // to match a different drawing during a handover.
-    let angle=p.lean*.33+p.tilt*(seated?.16:.245)+p.turn*.036
-    let x=p.dx*(seated?.23:lively?.66:.35)
+    let angle=p.lean*(seated?.49:.58)+p.tilt*(seated?.25:.38)+p.turn*.05
+    let x=p.dx*(seated?.31:lively?.46:.48)
     let y=(seated?.53:.67)*p.breath+.31*p.nod
     let cx=160,cy=seated?255:285
-    if(key==='swing')return pivot(160,22,0,-4-2*sin(2*t)**2,-.093*sin(2*t))
+    if(key==='swing')return pivot(160,22,0,-4-4*sin(2*t)**2,-.146*sin(2*t))
     if(key==='walk'){
       x=1.5*sin(t);y=p.dy*.8
       angle=.021*sin(t+.66)+.008*sin(2*t)
@@ -74,30 +74,46 @@ const PetSkin=(()=>{
       y+=min(0,p.dy)+min(17,max(0,301-floor))*(1-p.bounce)
       cy=210
     }else if(key==='dance'||key==='clap'){
-      angle+=.019*sin(2*t);y+=min(0,p.dy)-2.8*(1-cos(2*t))
+      if(name==='dance'){
+        // Change support on the downbeat, lifting into the next one.
+        angle=.126*sin(2*t-.32)+.021*sin(4*t)
+        x=5*sin(2*t);y+=min(0,p.dy)-8*sin(2*t)**2
+      }else if(name==='stretch'){
+        angle+=.047*sin(2*t);y+=p.dy*1.8
+      }else{
+        angle+=.034*sin(2*t);y+=min(0,p.dy)-4.4*(1-cos(2*t))
+      }
     }else if(key==='kick'||key==='puddle'){
       cx=r.role===2?181:161
-      y+=min(0,p.dy)
+      if(key==='kick')angle=.105*sin(t-.3)+.032*sin(3*t)
+      y+=min(0,p.dy)*2
     }else if(key==='sleep'){
       angle=.032*sin(t-.46);cy=265
     }else if(key==='work'){
-      cx=137;cy=226;angle=.021*sin(t+.7)+.007*sin(3*t)
-      y+=1.32*cos(3*t)
+      cx=137;cy=226;angle=.057*sin(t+.7)+.013*sin(3*t)
+      y+=2.1*cos(3*t)-4*(1-p.beat)
     }else if(key==='paint'){
-      cx=141;cy=245;angle+=.012*sin(2*t)
+      cx=141;cy=245;angle+=.022*sin(2*t)
     }else if(key==='garden'){
-      cx=157;cy=250;angle+=.027*p.sit
+      cx=157;cy=250;angle+=.048*p.sit
     }else if(key==='read'){
-      y+=1.75*p.beat+.89*cos(2*t);angle+=.017*sin(2*t-.46)
+      y+=2.5*p.beat+1.8*cos(2*t);angle+=.043*sin(2*t-.46)
     }else if(key==='tea'){
-      y+=1.85*p.straw
+      y+=3.5*p.straw;angle+=.05*sin(t-.6)
+    }else if(key==='ramen'){
+      y+=4.2*p.beat;angle+=.056*sin(t+.5)
     }else if(key==='balloon'){
-      y+=.68*p.dy
+      y+=1.58*p.dy;angle+=.052*sin(t)
     }else if(key==='special'){
-      angle=.043*sin(t-.3)+.017*sin(2*t)
-      y+=1.32*sin((r.role===1?4:3)*t);cy=240
+      angle=.084*sin(t-.3)+.036*sin(2*t)
+      y+=2.8*sin((r.role===1?4:3)*t);cy=254
     }else if(key==='idle'||key==='wave'||key==='pray'||key==='think'||key==='ask'){
-      if(name==='bow')angle-=.044*p.sit
+      if(name==='wave')angle+=(r.role===2?1:-1)*.075*sin(t*.5)**2
+      if(name==='bow')angle-=.052*p.sit
+      if(name==='butterfly')angle+=.077*sin(t)
+      if(name==='plane')angle+=.168*p.sit
+      if(name==='ask')angle+=.048*sin(t-.5)
+      if(name==='fireflies'||name==='snow')angle+=.05*cos(2*t)
       y+=p.dy*.62
     }
     return pivot(cx,cy,x,y,angle)
@@ -151,9 +167,23 @@ const PetSkin=(()=>{
     if(w<=l||h<=t)throw Error(r.id+'/'+r.key+' empty '+piece.label)
     const bitmap=canvas(w-l,h-t),ctx=bitmap.getContext('2d')
     const img=ctx.createImageData(w-l,h-t),dst=new Uint32Array(img.data.buffer)
+    // The upper sleeve rolls out of the bodice. Keep the painted shoulder
+    // seam in the base and feather only this small area of overlap.
+    const shoulder=['left','right','greeting','arm'].includes(piece.label)
     for(let y=t;y<h;y++)for(let x=l;x<w;x++){
       const i=y*320+x
-      if(mask[i]){dst[(y-t)*(w-l)+x-l]=pixels[i];pixels[i]=0}
+      if(!mask[i])continue
+      const j=(y-t)*(w-l)+x-l
+      dst[j]=pixels[i]
+      // The key left a few percent transparency inside the metal lid.
+      // Stop the typist's moving dress showing through the stationary case.
+      if(piece.label==='laptop'&&img.data[j*4+3]>=246)img.data[j*4+3]=255
+      if(shoulder){
+        const d=Math.hypot(x-piece.x,y-piece.y)
+        img.data[j*4+3]*=ramp(d,4,16)
+        if(d<16){mask[i]=0;continue}
+      }
+      pixels[i]=0
     }
     ctx.putImageData(img,0,0)
     piece.bitmap=bitmap;piece.left=l;piece.top=t

@@ -1,7 +1,7 @@
 'use strict'
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {Room,cast,ids,catalog,idleMs}=require('../plugins/codex-pet/public/room.js')
+const {Room,cast,ids,catalog,idleMs,progress}=require('../plugins/codex-pet/public/room.js')
 
 test('personality gestures exist, chatter matches its animation and wake has its own line',()=>{
   const room=new Room()
@@ -9,8 +9,14 @@ test('personality gestures exist, chatter matches its animation and wake has its
     const profile=cast[id]
     assert(profile.trait&&profile.bio)
     for(const action of profile.favorites)assert(Object.hasOwn(idleMs,action))
-    for(const action of [...profile.focus,profile.ask,profile.done,profile.wake[0],...profile.lines.map(l=>l[0])]){
+    assert.deepEqual(Object.keys(profile.focus),Object.keys(progress))
+    for(const list of Object.values(profile.focus)){
+      assert(list.length>=2)
+      assert.equal(new Set(list).size,list.length)
+    }
+    for(const action of [...profile.favorites,...Object.values(profile.focus).flat(),profile.ask,profile.done,profile.wake[0],...profile.lines.map(l=>l[0])]){
       assert(Object.hasOwn(catalog,action),id+': '+action)
+      assert(!catalog[action].owner||catalog[action].owner===id,id+': '+action)
     }
     room.command({type:'sleep',id})
     room.command({type:'wake',id})
@@ -27,7 +33,7 @@ test('personality gestures exist, chatter matches its animation and wake has its
 })
 test('independent rest, favorite openers, quiet work and distinct request and completion gestures',()=>{
   let now=0
-  const room=new Room({},()=>{},()=>now)
+  const room=new Room({autoSleep:false},()=>{},()=>now)
   const event=(i,phase)=>room.event({sid:String(i).repeat(16),tid:'a'.repeat(16),phase})
   now=3000;room.tick()
   for(const [i,id] of ids.entries()){
@@ -36,18 +42,18 @@ test('independent rest, favorite openers, quiet work and distinct request and co
     assert(favorites.includes(action))
     assert(restMs>=rest[0]&&restMs<=rest[1])
     event(i,'think')
-    assert.equal(room.snapshot().pets[id].action,action)
+    assert.equal(room.snapshot().pets[id].action,cast[id].focus.think[0])
   }
   now+=16000;room.tick()
   for(const [i,id] of ids.entries()){
     const {action,bubble}=room.snapshot().pets[id]
-    assert(cast[id].focus.includes(action))
+    assert.equal(action,cast[id].focus.think[1])
     assert.equal(bubble,'')
     event(i,'ask')
   }
-  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['ask','peek','think'])
+  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['ask','arms-crossed','scan'])
   for(const i of ids.keys())event(i,'done')
-  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['done','bow','special'])
+  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['done','nod-along','rice'])
   for(const pet of Object.values(room.snapshot().pets))assert.equal(pet.bubble,'本轮已完成')
   now+=10000;room.tick()
   for(const pet of Object.values(room.snapshot().pets))assert.equal(pet.bubble,'')

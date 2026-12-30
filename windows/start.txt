@@ -2,21 +2,23 @@ Codex Pets · v0.0.1 · Windows x64
 
 English
 1. Keep CodexPets.exe, App and pet.config.json in the same folder.
-2. To start manually, open App\PetRoom.exe. Right-click a pet and choose
-   退出桌角小队 to quit.
+2. Choose Yes in CodexPets.exe or open App\PetRoom.exe. Right-click a pet and choose
+   退出桌角小队 to quit. You can open Codex later. In auto mode a blue speech
+   bubble confirms the connection, and a green bubble signals a completed task.
 3. To start and stop the pets with Codex, quit any manual session and run
-   CodexPets.exe. Choose Yes to enable following or No to disable it.
+   CodexPets.exe. Choose No to enter follow settings, then Yes to enable or No to disable.
 4. Right-click a pet and select 打开控制面板. Select one pet to browse its
    80 actions or choose 全体 and 各显身手 for individual solos.
-5. Keep mode set to auto to follow local and remote Codex Desktop tasks.
+5. Use auto for optional read-only monitoring or standalone for independent play.
    See README.md for connection options, privacy, backups and removal.
 
 简体中文
 1. 将 CodexPets.exe、App 和 pet.config.json 保留在同一目录。
-2. 手动启动请双击 App\PetRoom.exe。右键宠物选择「退出桌角小队」即可结束。
+2. 双击 CodexPets.exe 选「是」，或直接运行 App\PetRoom.exe。右键宠物选择「退出桌角小队」即可结束。
+   可以稍后再打开 Codex。自动联动成功后桌宠用蓝色气泡报到，任务完成时用绿色气泡提醒。
 3. 需要跟随 Codex 启停时，先退出手动启动的桌宠，再双击 CodexPets.exe。
-   选择「是」开启自动跟随，选择「否」取消跟随。
+   选「否」进入跟随设置，再选择「是」开启自动跟随，选择「否」取消跟随。
 4. 右键宠物选择「打开控制面板」。选中单只宠物可浏览它的 80 个动作，
    选择「全体」再点「各显身手」即可观看同屏表演。
-5. 保持 mode 为 auto 即可同时跟踪 Codex 桌面应用中的本机与远程任务。
+5. mode 为 auto 时可自动联动。选 standalone 时只独立陪伴，不连接 Codex。
    连接设置、隐私、备份和卸载见 README.zh-CN.md。

@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-  <path d="M6 19Q5 2 11 5l10 6h7l9-6q6-3 5 14 4 4 3 12-1 12-21 12T3 31q-1-9 3-12" fill="#286855"/>
-  <path d="M15 22l5 5-5 5m11 0h8" stroke="#fffdec" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <circle cx="34" cy="16" r="3" fill="#ffd77b"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A compact trio for the notification area. Keep gaps and eyes wide at 16px. -->
+  <g stroke-linejoin="round" stroke-width="3.2" stroke="#223447">
+    <path fill="#fbf3ff" d="M14 22Q14 17 18 12Q15 8 19 2L26 8Q32 6 38 8L45 2Q49 8 46 12Q50 17 50 22Q50 36 32 36T14 22Z"/>
+    <path fill="#ffad60" d="M2 45Q2 31 15 29Q20 26 27 32Q37 37 34 51Q32 61 18 61Q2 61 2 45Z"/>
+    <path fill="#82bae6" d="M31 45Q31 34 40 31Q46 24 53 31Q59 34 59 40L63 44L59 48Q59 61 45 61Q31 61 31 45Z"/>
+  </g>
+  <g fill="#192939">
+    <rect x="23" y="17" width="5" height="9" rx="2.5"/>
+    <rect x="36" y="17" width="5" height="9" rx="2.5"/>
+    <rect x="9" y="41" width="5" height="9" rx="2.5"/>
+    <rect x="21" y="41" width="5" height="9" rx="2.5"/>
+    <rect x="37" y="41" width="5" height="9" rx="2.5"/>
+    <rect x="49" y="41" width="5" height="9" rx="2.5"/>
+  </g>
 </svg>

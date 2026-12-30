@@ -1,12 +1,12 @@
 'use strict'
-// Only the remote data is simulated. Use the same observer and room as Windows.
+// Feed synthetic Desktop snapshots through the same read-only reducer as the app.
 const {loadImage}=require('@napi-rs/canvas')
 const sharp=require('sharp')
 const fs=require('node:fs')
 const {motion,character,encode}=require('./export.cjs')
-const {Room,ids}=require('../plugins/codex-pet/public/room.js')
-const {tracker}=require('../plugins/codex-pet/app/observer.cjs')
-const w=1120,h=472,rate=60
+const {Room,ids,cast,progress}=require('../plugins/codex-pet/public/room.js')
+const {activity}=require('../plugins/codex-pet/app/activity.cjs')
+const w=1120,h=504,rate=30
 
 function bubble(c,line,phase){
   const ask=phase==='ask'
@@ -24,38 +24,31 @@ function bubble(c,line,phase){
 
 async function demo(){
   const meadow=await loadImage(await sharp('art/meadow.png').resize(w,h).png().toBuffer())
-  const actors=await Promise.all(ids.map(async id=>({id,draw:await character(id),p:motion.player(id)})))
+  const actors=await Promise.all(ids.map(async id=>({id,draw:await character(id),p:motion.player(id,'sleep')})))
   let t=0
   const room=new Room({},()=>{},()=>t*1000)
-  const observer=tracker(room),frames=[]
-  const threads=['更新依赖','选择配色','导出动画'].map((name,i)=>({
-    id:ids[i],name,status:{type:'active',activeFlags:[]},turn:{id:'demo-'+i,status:'inProgress'}
-  }))
-  async function fixture(method,params){
-    if(method==='thread/loaded/list')return {data:ids}
-    if(method==='thread/list')return {data:threads}
-    if(method==='thread/turns/list')return {data:[threads.find(t=>t.id===params.threadId).turn]}
-    throw Error(method)
-  }
-  function complete(index){
-    threads[index].status={type:'idle'}
-    threads[index].turn.status='completed'
-  }
-  const play=(id,value)=>room.command({type:'play',id,value})
+  const observer=activity(room),frames=[]
+  const titles=['更新依赖','选择配色','导出动画']
+  const cues=new Map([
+    [45,[0,'reasoning']],[102,[1,'fileChange']],[150,[2,'commandExecution']],
+    [171,[0,'fileChange']],[220,[1,'waitingOnUserInput']],[259,[0,'commandExecution']],
+    [267,[2,'completed']],[313,[1,'reasoning']],[342,[0,'waitingOnApproval']],
+    [409,[1,'commandExecution']],[465,[0,'agentMessage']],[479,[1,'completed']],
+    [570,[0,'completed']]
+  ])
   for(let i=0;i<750;i++){
     t=i/rate
-    // Deterministic selections from the same gestures users can play.
-    if(i===6)play('gpt','wave')
-    if(i===9)play('claude','stretch')
-    if(i===19)play('deepseek','dance')
-    if(i===216)threads[0].status.activeFlags=['waitingOnApproval']
-    if(i===224)play('deepseek','garden')
-    if(i===231)play('claude','music')
-    if(i===324)threads[1].status.activeFlags=['waitingOnUserInput']
-    if(i===432)complete(2)
-    if(i===540)complete(0)
-    if(i===648)complete(1)
-    if(i%108===0)await observer.scan(fixture,t*1000)
+    if(cues.has(i)){
+      const [j,type]=cues.get(i),done=type==='completed'
+      observer.stream(j===0?'local':'remote',ids[j],'fixture',{
+        type:'snapshot',revision:i,conversationState:{
+          title:titles[j],threadSource:'user',
+          turns:[{turnId:ids[j],status:done?'completed':'inProgress',items:done?[]:[{type}]}],
+          threadRuntimeStatus:{type:done?'idle':'active',activeFlags:type.startsWith('waiting')?[type]:[]}
+        }
+      })
+    }
+    room.tick()
     frames.push(room.snapshot().pets)
   }
   await encode(w,h,rate,frames.length,(c,i,canvas)=>{
@@ -63,9 +56,9 @@ async function demo(){
     const pets=frames[i]
     c.drawImage(meadow,0,0)
     for(const [j,a] of actors.entries()){
-      const {action,phase,bubble:line}=pets[a.id]
+      const {action,phase,bubble:line,asleep}=pets[a.id]
       if(a.last!==action){a.start=t;a.last=action}
-      const once=(phase==='ask'||phase==='done')&&t-a.start>=motion.lengths[action]
+      const once=!asleep&&(phase==='ask'||phase==='done')&&t-a.start>=motion.lengths[action]
       a.p.set(once?'idle':action,t)
       const {pose,name,amount}=a.p.frame(t)
       c.save();c.translate(204+j*356,0)
@@ -77,9 +70,15 @@ async function demo(){
       c.save();c.translate(-180,90);c.scale(1.125,1.125)
       a.draw(c,pose,name,amount);c.restore()
       if(line)bubble(c,line,phase)
+      const label=cast[a.id].model+' · '+(asleep?'睡觉':progress[phase]||(phase==='ask'?'等你确认':'已完成'))
+      c.font='bold 18px "Noto Sans CJK SC", sans-serif'
+      c.textAlign='center';c.textBaseline='middle'
+      const width=c.measureText(label).width+36
+      c.beginPath();c.roundRect(-width/2,448,width,40,20);c.fillStyle='#fffffff0';c.fill()
+      c.fillStyle=cast[a.id].color;c.fillText(label,0,467)
       c.restore()
     }
-    if(i===466)fs.writeFileSync('preview/bubbles.png',canvas.toBuffer('image/png'))
+    if(i===369)fs.writeFileSync('preview/bubbles.png',canvas.toBuffer('image/png'))
   },['-an','-c:v','libx264','-preset','fast','-threads','4','-crf','15','-pix_fmt','yuv420p','-movflags','+faststart','preview/bubbles.mp4'])
 }
 demo().catch(err=>{console.error(err);process.exitCode=1})

@@ -1,5 +1,5 @@
 'use strict'
-// Render the exact same articulated characters used by Electron. FFmpeg is
+// Render the same whole drawings used by the offline player. FFmpeg is
 // only needed to make portable animation files, never to run the pets.
 const {createCanvas,loadImage}=require('@napi-rs/canvas')
 const {spawn}=require('node:child_process')
@@ -37,8 +37,14 @@ async function encode(width,height,rate,count,draw,outputs){
   }
   await Promise.all([completed(proc),pipeline(frames(),proc.stdin)])
 }
-async function character(id){
-  return make(id,await loadImage(pub+'/rig/'+id+'.webp'))
+const characters=new Map()
+function character(id){
+  if(!characters.has(id)){
+    const base=pub+'/rig/'+id
+    characters.set(id,Promise.all([loadImage(base+'.webp'),loadImage(base+'-film.webp')])
+      .then(([image,film])=>make(id,image,film)))
+  }
+  return characters.get(id)
 }
 async function clip(id,name,draw){
   const count=Math.round(motion.lengths[name]*fps)
@@ -50,11 +56,11 @@ async function clip(id,name,draw){
     const n=i/count
     draw(c,motion.sample(id,name,n*motion.lengths[name],5*n),name)
   },[
-    '-an','-c:v','libvpx-vp9','-b:v','0','-crf','22','-pix_fmt','yuva420p','-deadline','good',
+    '-an','-c:v','libvpx-vp9','-b:v','0','-crf','17','-pix_fmt','yuva420p','-deadline','good',
     // Keep the VP9 color and alpha encoders in lockstep even on short loops.
     '-cpu-used','4','-row-mt','1','-threads','2','-auto-alt-ref','0','-lag-in-frames','0',
     '-metadata:s:v:0','alpha_mode=1',webm,
-    '-an','-c:v','libwebp_anim','-quality','88','-compression_level','2','-loop','0','-pix_fmt','yuva420p',webp
+    '-an','-c:v','libwebp_anim','-quality','93','-compression_level','2','-loop','0','-pix_fmt','yuva420p',webp
   ])
   const info=await sharp(webp,{animated:true}).metadata()
   const millis=info.delay?.reduce((a,b)=>a+b,0)
@@ -65,9 +71,10 @@ async function clip(id,name,draw){
 async function exportAll(){
   const queue=[]
   for(const id of Object.keys(motion.models)){
+    if(process.argv[2]&&process.argv[2]!==id)continue
     const draw=await character(id)
     for(const name of motion.keysFor(id)){
-      if(process.argv[2]&&process.argv[2]!==id||process.argv[3]&&!process.argv.slice(3).includes(name))continue
+      if(process.argv[3]&&!process.argv.slice(3).includes(name))continue
       queue.push(()=>clip(id,name,draw))
     }
   }

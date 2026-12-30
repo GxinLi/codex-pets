@@ -7,63 +7,69 @@ const PetRoom = (() => {
   const cast = {
     gpt: {
       name:'白龙', model:'GPT', special:'拉小提琴', color:'#72618c',
-      trait:'爱尝鲜', bio:'灵感来得快，画完草图就想换把小提琴试试。',
-      rest:[4400,5300], favorites:['paint','plane','music','dance','balloon','special','rocket','robot','palette','crane','juggle','wand'],
-      focus:['work','think','paint','palette','constellation'], ask:'ask', done:'done', wake:['wave','醒啦！今天试哪种新玩法？'],
+      trait:'热情点子王', bio:'先给你鼓掌，再列个清单。说好只讲一个点子，转身又拿出三套方案。',
+      rest:[4200,5300], favorites:['options','checklist','gold-star','bravo','high-five','cheer-up','aha','roadmap','sketch','fold-plane','special','wing-warm'],
+      focus:{
+        think:['ponder','aha','think','options'], work:['work','checklist','sketch'],
+        edit:['work','sketch','checklist'], run:['checklist','work','notice'], compact:['fold-plane','roadmap','read']
+      },
+      ask:'ask', done:'done', wake:['wave','我来啦！要先听短版吗？'],
+      connected:['done','连上 Codex 啦！\n任务完成我来报喜！'],
       lines:[
-        ['rocket','倒数三秒，把草稿送上天！'], ['robot','小助手也想要个小助手。'],
-        ['crane','这只纸鹤要飞去哪一页？'], ['palette','今天的灵感是葡萄紫。'],
-        ['paint','一个点子，先画三个版本！'], ['plane','草稿折成飞机，看看谁飞得远。'],
-        ['special','要把刚才的灵感拉给你听吗？'], ['wave','我有个主意，借我半分钟！'],
-        ['dance','换个节拍，说不定就想通了。'], ['balloon','这个点子好轻，快抓住它！'],
-        ['music','我把新点子编成了四拍。'], ['work','你写代码，我来数括号。'],
-        ['wish','这颗星星借你当光标。']
+        ['options','就一个建议！……好吧，其实有三个。'], ['checklist','我给你拆成三步，第一步已经勾掉啦。'],
+        ['gold-star','这个小细节，值得一颗大星星！'], ['high-five','卡了这么久，终于通了！击掌！'],
+        ['bravo','等一下，先让我为你鼓个掌！'], ['roadmap','起点在这儿，岔路我也标好啦。'],
+        ['step-by-step','先陪你走第一步。下一步也行！'], ['cheer-up','你负责大胆试，我负责加油！'],
+        ['aha','等等，我又冒出一个点子！'], ['fold-plane','没选上的草稿，放飞吧。'],
+        ['sketch','我懂了！让我画给你看。'], ['wing-warm','点子太多，翅膀都有点忙！']
       ]
     },
     claude: {
       name:'橘子', model:'Claude', special:'指挥', color:'#a35123',
-      trait:'细腻耐心', bio:'喜欢慢慢读，替你留着书签和一杯热茶。',
-      rest:[5500,6500], favorites:['read','tea','kitten','garden','petals','breeze','embroider','quill','snail','bookmark','pour','cat-nap'],
-      focus:['read','tea','work','quill','bookbind'], ask:'peek', done:'bow', wake:['stretch','书签还在，接着读吧。'],
+      trait:'高冷智多星', bio:'高智商，惜字如金。棋局只看一眼，等别人落子时已经想完后三步。',
+      rest:[5600,6800], favorites:['arms-crossed','chess','puzzle','proof','counterexample','spectacles','tea-timer','mug','read','verdict','cross-check','scales'],
+      focus:{
+        think:['deduce','proof','think','chess'], work:['work','read','proofread'],
+        edit:['proofread','work','letter'], run:['cross-check','spectacles','work'], compact:['sort-files','read','envelope']
+      },
+      ask:'arms-crossed', done:'nod-along', wake:['arch-brow','嗯。说重点。'],
+      connected:['bow','已连接 Codex。\n任务交给我盯着。'],
       lines:[
-        ['snail','等一等，小蜗牛也快到啦。'], ['quill','这里添一个逗号，读着就顺了。'],
-        ['embroider','一针一瓣，快绣成一朵了。'], ['pour','先喝口热茶，我替你看着。'],
-        ['read','翻到哪一页了？我来夹朵花。'], ['tea','橘子茶还热着，来一口？'],
-        ['garden','这一行慢慢写，花也在慢慢开。'], ['kitten','小猫睡着了，我们轻一点。'],
-        ['petals','这一瓣，刚好当故事的句号。'], ['bow','谢谢你耐心读到最后。'],
-        ['special','这句话，让它多停半拍吧。'], ['stretch','伸个懒腰，再写下一行。'],
-        ['breeze','留一点空白，让风也读一读。']
+        ['chess','将军。三步前就定了。'], ['counterexample','一个反例就够了。'],
+        ['arms-crossed','我在听。继续。'], ['proofread','第三行。少了个条件。'],
+        ['spectacles','再读一遍题。尤其是「任意」。'], ['puzzle','缺的是圆。看第二行。'],
+        ['tea-timer','早了两秒。'], ['cross-check','两条路径，结论一致。'],
+        ['mug','茶温刚好。你还有一分钟。'], ['verdict','证毕。'],
+        ['scales','证据的分量，和字数无关。'], ['nod-along','可以。']
       ]
     },
     deepseek: {
       name:'大肥鱼', model:'DeepSeek', special:'吹泡泡', color:'#405883',
-      trait:'爱推理', bio:'碰到谜题就潜水，连吐出的泡泡都要再数一遍。',
-      rest:[4900,5900], favorites:['balance','peek','fireflies','puddle','special','butterfly','maze','pendulum','school','sonar','shells','abacus'],
-      focus:['think','balance','peek','logic-grid','abacus','sort'], ask:'think', done:'special', wake:['peek','等等，梦里还有个反例！'],
+      trait:'憨憨开源顶流', bio:'蠢萌又慢半拍，写起代码却是开源顶流。最爱热腾腾的大白饭。',
+      rest:[4800,6100], favorites:['rice','more-rice','cheek-grain','rice-ball','hot-rice','full-belly','open-source','star-rain','merge','daze','tail-tap','cube'],
+      focus:{
+        think:['rethink','think','cube','eureka'], work:['work','tap-code','open-source'],
+        edit:['tap-code','work','merge'], run:['bug-fix','magnify','work'], compact:['abacus','read','count-dots']
+      },
+      ask:'scan', done:'rice', wake:['wake','啊？开饭……哦，开工！'],
+      connected:['done','连上 Codex 啦！\n我会记得报喜的！'],
       lines:[
-        ['maze','从出口往回走，会不会更快？'], ['school','一共八条鱼。等等，我算进去了吗？'],
-        ['pendulum','左边动一下，右边就知道了。'], ['shells','按颜色排完，再按大小排一遍。'],
-        ['balance','左右各放一个假设，看看哪边沉。'], ['special','三个泡泡破了俩……再数一遍。'],
-        ['think','先别揭底，我想倒着推一次。'], ['peek','咦？这个边界条件藏得够深。'],
-        ['fireflies','一闪，两闪……它们有规律吗？'], ['puddle','水深多少？先拿尾巴量量。'],
-        ['butterfly','左、右、左……我猜它下一步向右。'], ['ramen','两根面条，怎么有五个头？'],
-        ['work','谁说摸鱼？我在找反例。']
+        ['rice','大白饭！不拌菜也香！'], ['more-rice','再来一碗，就……这么大一碗。'],
+        ['cheek-grain','脸上有米？嘿嘿，留着加餐的。'], ['rice-ball','说好捏个圆的，怎么长出角啦？'],
+        ['open-source','代码开源啦！电饭锅也开啦！'], ['star-rain','大家送的星星，比碗里的米还多！'],
+        ['merge','两条分支合好啦。筷子怎么还少一根？'], ['bug-fix','抓到了！还以为是黑芝麻。'],
+        ['daze','我刚才想说啥来着……饭！'], ['full-belly','嗝。肚子满了，脑袋还能装。'],
+        ['tap-code','我闭着眼也会敲。咦，回车呢？'], ['tail-tap','谁在敲桌子？哦，是我。']
       ]
     }
   }
   const ids = Object.keys(cast)
-  const {catalog,keysFor}=typeof module==='undefined'?PetActions:require('./rig/actions.js')
+  const {catalog,keysFor,groupsFor,walkSeconds,walkSpeed}=typeof module==='undefined'?PetActions:require('./rig/actions.js')
   const actions=Object.fromEntries(Object.entries(catalog).map(([key,a])=>[key,a.label]))
-  const shared={quiet:'日常',nature:'小风景',lively:'活泼',manual:'表情和工作'}
-  const themes={
-    gpt:{studio:'创意工坊',world:'星际漫游',stage:'魔法舞台'},
-    claude:{studio:'手作时光',world:'四季花园',stage:'故事茶会'},
-    deepseek:{studio:'解谜实验',world:'深海寻踪',stage:'潮汐游戏'}
-  }
-  const groupsFor=id=>({...themes[id],...shared})
   const solos=Object.fromEntries(ids.map(id=>[id,keysFor(id).filter(k=>catalog[k].owner)]))
   // Keep accepting the original relay protocol, but only two events can speak.
   const phases = new Set(['think','work','edit','run','compact','ask','done','interrupt','end'])
+  const progress = {think:'思考',work:'工作',edit:'编辑',run:'运行',compact:'整理上下文'}
   const signals = {ask:'需要你输入或确认', done:'本轮已完成'}
   function describe({phase,title,kind}){
     const request=kind==='input'?'需要你回答':kind==='approval'?'需要你审批':''
@@ -75,7 +81,7 @@ const PetRoom = (() => {
   const sizeFor = (s,id) => s.petSizes?.[id] ?? s.size
   // Individual shuffle bags. Finish a gesture before resting and drawing the next one.
   const idleMs=Object.fromEntries(Object.entries(catalog).filter(([,a])=>a.group!=='manual')
-    .map(([key,a])=>[key,key==='walk'?4000:a.seconds*1000]))
+    .map(([key,a])=>[key,(key==='walk'?walkSeconds:a.seconds)*1000]))
   const pause = id => {
     const [min,max]=cast[id].rest
     return min+Math.random()*(max-min)
@@ -89,13 +95,15 @@ const PetRoom = (() => {
       // R2 persisted the notification switch with every settings change.
       // Start quiet after upgrading. Explicitly enabled chatter stays enabled.
       interval: input?.notify===undefined && choices.includes(input?.interval) ? input.interval : 0,
+      autoSleep: input?.autoSleep !== false,
       roam: input?.roam === true,
       size: sizes.includes(input?.size) ? input.size : 144
     }
   }
   class Room {
-    constructor(settings, emit = () => {}, clock = Date.now, lookup = null) {
+    constructor(settings, emit = () => {}, clock = Date.now, lookup = null, linked = true) {
       this.settings = config(settings)
+      this.linked = linked
       this.emit = emit
       this.lookup = lookup
       this.now = clock
@@ -106,12 +114,52 @@ const PetRoom = (() => {
       this.recent = []
       this.nextTalk = clock()+1000*this.settings.interval
       for (const [i,id] of ids.entries()) this.actors[id] = {
-        asleep:false, last:'', extra:null, bag:[], previous:'',
+        asleep:false, last:'', extra:null, duty:null, bag:[], previous:'',
         nextPlay:clock()+350+i*880+Math.random()*500
       }
     }
     available() {
       return this.settings.enabled.filter(id => !this.actors[id].asleep)
+    }
+    // Connection state is transient. Never overwrite the user's sleep
+    // preference when Desktop closes or the companion runs on its own.
+    get sleepWhenIdle() {
+      return this.settings.autoSleep && (this.linked || this.slots.size>0)
+    }
+    setLinked(value,announce=true) {
+      if(this.linked===value)return
+      this.linked=value
+      // The connection cue is local to the room. It never creates a turn
+      // or an entry in task history, and real work can always replace it.
+      if(value&&announce){
+        const id=this.available().find(id=>{
+          const extra=this.actors[id].extra
+          return (!extra||extra.phase==='random')&&![...this.slots.values()].some(s=>s.id===id)
+        })
+        if(id){
+          const [action,line]=cast[id].connected
+          this.present(id,action,line,Math.max(4400,catalog[action].seconds*1000),'connected')
+        }
+      }
+      if(!value)for(const a of Object.values(this.actors))if(a.extra?.phase==='connected')a.extra=null
+      // Stagger the first free gestures after a long sleep. Do not wake
+      // anyone resting by choice or replace a manually selected action.
+      if(!value&&this.settings.autoSleep){
+        const now=this.now()
+        for(const [i,id] of this.available().entries()){
+          const actor=this.actors[id]
+          if(!actor.extra)actor.nextPlay=now+350+i*880+Math.random()*500
+        }
+      }
+      this.syncDuties()
+    }
+    stopMonitoring() {
+      this.slots.clear()
+      for(const a of Object.values(this.actors)){
+        if(a.extra?.phase==='done')a.extra=null
+      }
+      if(this.linked)this.setLinked(false)
+      else this.syncDuties()
     }
     allocate(rotate=false) {
       const list = this.available()
@@ -124,15 +172,65 @@ const PetRoom = (() => {
       const pool = this.available()
       for (const s of this.slots.values()) if (!pool.includes(s.id)) s.id = this.allocate()
     }
+    endSource(source) {
+      let changed=false
+      for(const [key,slot] of this.slots)if(slot.source===source){
+        this.slots.delete(key)
+        changed=true
+      }
+      if(changed){this.syncDuties();this.emit()}
+    }
+    // A duty belongs to one live turn. Automatic sleep is derived from
+    // the absence of a duty and never removes a pet from the assignment pool.
+    syncDuties() {
+      const now=this.now()
+      let changed=false
+      for(const id of ids){
+        const a=this.actors[id],old=a.duty
+        const slots=[...this.slots.values()].filter(s=>s.id===id)
+        const waiting=slots.some(s=>s.phase==='ask')
+        if(a.extra?.phase==='done'){
+          // An approval can mask another turn's celebration. Start its
+          // animation clock only when it is actually displayed.
+          if(waiting)delete a.extra.finishAt
+          else a.extra.finishAt??=now+catalog[a.extra.action].seconds*1000
+        }
+        if(a.extra?.phase==='random'&&(slots.length||this.sleepWhenIdle)||
+           a.extra?.phase==='connected'&&slots.length){
+          a.extra=null
+          changed=true
+        }
+        if(!slots.length||a.extra||waiting){
+          if(old){a.duty=null;changed=true}
+          continue
+        }
+        const index=old?slots.indexOf(old.slot):-1
+        // Leave enough time to wake and open the laptop before changing
+        // phases. Requests and terminal events bypass this debounce.
+        if(index>=0&&now<old.until){
+          if(old.phase===old.slot.phase||now-old.started<2400||now-old.slot.since<500)continue
+        }
+        const slot=index>=0&&now<old.until?old.slot:slots[(index+1)%slots.length]
+        const phase=slot.phase,gestures=cast[id].focus[phase]
+        // Idle favorites have their own shuffle history. Start every new
+        // phase at its signature gesture unless it is already on screen.
+        const indexInPhase=old?.phase===phase?gestures.indexOf(old.action):
+          old?.action===gestures[0]?0:-1
+        const action=gestures[(indexInPhase+1)%gestures.length]
+        a.duty={slot,phase,action,started:now,until:now+catalog[action].seconds*1000}
+        changed=true
+      }
+      return changed
+    }
     snapshot() {
       const pets = {}
       const now = this.now()
       for (const id of ids) {
-        const { asleep, extra } = this.actors[id]
+        const { asleep:manualSleep, extra, duty } = this.actors[id]
         const active = [...this.slots.values()].filter(s => s.id === id)
         const slot = active.find(s => s.phase === 'ask')
         let action = 'idle', bubble = '', phase = ''
-        if (asleep) action = 'sleep'
+        if (manualSleep) action = 'sleep'
         else if (slot) {
           phase = slot.phase
           action = cast[id].ask
@@ -140,12 +238,17 @@ const PetRoom = (() => {
         } else if (extra && extra.until > now) {
           action=extra.action;phase=extra.phase;bubble=extra.bubble
           if(extra.item)bubble=describe(extra.item)
+        } else if(duty) {
+          action=duty.action;phase=duty.phase
         }
-        pets[id] = { action, bubble, phase, asleep, count: active.length, restMs:this.actors[id].restMs||0 }
+        const asleep=manualSleep||(this.sleepWhenIdle&&!active.length&&(!phase||extra?.settled===true))
+        if(asleep)action='sleep'
+        pets[id] = { action, bubble, phase, asleep, manualSleep, count:active.length,
+          restMs:duty||asleep?0:this.actors[id].restMs||0 }
       }
       const sources={local:0,remote:0}
       for(const slot of this.slots.values())if(slot.source)sources[slot.source]++
-      return { settings:this.settings, pets, recent:this.recent, running:this.slots.size, sources }
+      return { settings:this.settings, linked:this.linked, pets, recent:this.recent, running:this.slots.size, sources }
     }
     present(id,action,bubble='',duration=6500,phase='') {
       const actor=this.actors[id], until=this.now()+duration
@@ -155,14 +258,6 @@ const PetRoom = (() => {
     }
     playIdle(id) {
       const a=this.actors[id], profile=cast[id]
-      const busy=[...this.slots.values()].some(slot=>slot.id===id)
-      // Switch at the next natural pause, never on individual tool calls.
-      if(busy){
-        const key=pick(profile.focus.filter(k=>k!==a.previous))
-        a.previous=key
-        this.present(id,key,'',catalog[key].seconds*1000,'random')
-        return
-      }
       const fresh=!a.bag.length
       if(fresh)a.bag=keysFor(id).filter(k=>idleMs[k]&&(this.settings.roam||k!=='walk'))
       const others=ids.filter(who=>who!==id).map(who=>this.actors[who].extra?.action)
@@ -180,7 +275,7 @@ const PetRoom = (() => {
     speak(id) {
       const [gesture,line] = pick(cast[id].lines.filter(([,line]) => line !== this.actors[id].last))
       this.actors[id].last = line
-      this.present(id, gesture, line, 7000, 'talk')
+      this.present(id, gesture, line, Math.max(7000,catalog[gesture].seconds*1000), 'talk')
     }
     event({phase,sid,tid},lookup=this.lookup,kind='',source='') {
       if (typeof phase!=='string' || typeof tid!=='string' || typeof sid!=='string' ||
@@ -189,6 +284,7 @@ const PetRoom = (() => {
       const now = this.now()
       if (phase === 'end') {
         for (const [key, slot] of this.slots) if (slot.sid === sid) this.slots.delete(key)
+        this.syncDuties()
         this.emit()
         return true
       }
@@ -198,13 +294,17 @@ const PetRoom = (() => {
       const isNew = !slot
       if (!slot) {
         if (this.slots.size >= 128) this.slots.delete(this.slots.keys().next().value)
-        slot = { id:this.allocate(true), sid, phase:'quiet', title:'' }
+        slot = { id:this.allocate(true), sid, phase:'', since:now, title:'' }
         this.number++
         this.slots.set(key,slot)
       }
       slot.at = now
       if(source)slot.source=source
       const {id} = slot
+      if(isNew&&id&&phase!=='done'&&phase!=='interrupt'){
+        const a=this.actors[id]
+        if(a.extra?.phase!=='play')a.extra=null
+      }
       if (phase === 'done' || phase === 'interrupt') {
         this.slots.delete(key)
         if (tid) this.closed.set(key,now)
@@ -228,13 +328,16 @@ const PetRoom = (() => {
       } else if (slot.phase==='ask') {
         // Async input tools can return immediately. Leave enough time to read
         // the bubble even if a progress event follows in the same frame.
-        if(now<slot.askedAt+3000){slot.clearAt=slot.askedAt+3000;return true}
-        slot.phase='quiet'
+        if(now<slot.askedAt+3000){
+          slot.clearAt=slot.askedAt+3000;slot.resume=phase
+          return true
+        }
+        slot.phase=phase
+        slot.since=now
         slot.clearAt=0
-      } else if (!isNew) {
-        // Tool activity updates the timeout only. Do not restart a gesture,
-        // publish a dashboard update or redraw a bubble for each tool call.
-        return true
+      } else {
+        if(slot.phase!==phase){slot.phase=phase;slot.since=now}
+        if(!isNew)return true
       }
       if (phase==='done' || phase==='ask') {
         const item = { title:slot.title, phase, time:now, id, ...(kind?{kind}:{}), ...(slot.source?{source:slot.source}:{}) }
@@ -257,6 +360,7 @@ const PetRoom = (() => {
           }catch{} // A missing index must never suppress a task cue.
         }
       }
+      this.syncDuties()
       this.emit()
       return true
     }
@@ -269,6 +373,9 @@ const PetRoom = (() => {
         if(ids.includes(id)) (s.petSizes??={})[id]=value
         else if(id==null||id==='all'){s.size=value;delete s.petSizes}
         else return false
+      } else if (type === 'autoSleep' && typeof value === 'boolean') {
+        s.autoSleep=value
+        this.nextTalk=this.now()+1000*s.interval
       } else if (type === 'roam' && typeof value === 'boolean') {
         s.roam = value
         for(const a of Object.values(this.actors)){
@@ -289,6 +396,9 @@ const PetRoom = (() => {
         if(type==='play'&&!keysFor(id).includes(value))return false
         for (const target of targets) {
           const actor = this.actors[target]
+          // A user request for attention takes priority over a manual gesture.
+          if(['play','solo','say','chatter'].includes(type)&&
+             [...this.slots.values()].some(slot=>slot.id===target&&slot.phase==='ask'))continue
           if (type === 'hide' && s.enabled.includes(target) && s.enabled.length > 1) {
             s.enabled = s.enabled.filter(t => t !== target)
             actor.extra = null
@@ -296,10 +406,6 @@ const PetRoom = (() => {
           else if (type === 'sleep' || type === 'wake') {
             actor.asleep = type === 'sleep'
             actor.extra = null
-            if (!actor.asleep) {
-              const [gesture,line]=cast[target].wake
-              this.present(target,gesture,line,catalog[gesture].seconds*1000,'talk')
-            }
           } else if (type === 'chatter') {
             if (!actor.asleep) this.speak(target)
           } else if (type === 'say' && typeof value === 'string' && value.trim() && value.length <= 80) {
@@ -315,6 +421,12 @@ const PetRoom = (() => {
         }
       }
       this.assign()
+      if(type==='wake')for(const target of this.available()){
+        if((id!=='all'&&id!==target)||[...this.slots.values()].some(slot=>slot.id===target))continue
+        const [gesture,line]=cast[target].wake
+        this.present(target,gesture,line,catalog[gesture].seconds*1000,'talk')
+      }
+      this.syncDuties()
       this.emit()
       return true
     }
@@ -323,14 +435,28 @@ const PetRoom = (() => {
       let changed = false
       for (const [key,ts] of this.closed) if (now-ts > 600000) this.closed.delete(key)
       for (const [key,slot] of this.slots) {
-        if(slot.clearAt && now>=slot.clearAt){slot.phase='quiet';slot.clearAt=0;changed=true}
-        if (now-slot.at > 3600000) { this.slots.delete(key); changed = true }
+        if(slot.clearAt && now>=slot.clearAt){slot.phase=slot.resume;slot.since=now;slot.clearAt=0;changed=true}
+        // Closing a panel mid-demo must not keep a simulated turn alive.
+        const ttl=slot.sid==='decade0000000000'?30000:3600000
+        if (now-slot.at > ttl) { this.slots.delete(key); changed = true }
       }
-      for (const a of Object.values(this.actors)) {
-        if (a.extra && a.extra.until <= now) { a.extra = null; changed = true }
+      for (const id of ids) {
+        const a=this.actors[id],extra=a.extra
+        if(!extra)continue
+        if(extra.until<=now){
+          a.extra=null;changed=true
+        }else if(extra.finishAt<=now&&!extra.settled){
+          // Sleep beneath the rest of the green bubble, or get back to a
+          // concurrent task once the completion gesture finishes.
+          if([...this.slots.values()].some(slot=>slot.id===id))a.extra=null
+          else extra.settled=true
+          changed=true
+        }
       }
-      const free = this.available().filter(id => (!this.actors[id].extra || this.actors[id].extra.phase==='random') &&
-        ![...this.slots.values()].some(s => s.id === id && s.phase==='ask'))
+      if(this.syncDuties())changed=true
+      const free = this.sleepWhenIdle?[]:this.available().filter(id =>
+        (!this.actors[id].extra || this.actors[id].extra.phase==='random') &&
+        ![...this.slots.values()].some(s => s.id === id))
       if (this.settings.interval && now >= this.nextTalk) {
         this.nextTalk = now+1000*this.settings.interval
         if (free.length && !this.slots.size) {
@@ -345,6 +471,6 @@ const PetRoom = (() => {
       if (changed) this.emit()
     }
   }
-  return { Room, cast, ids, actions, catalog, keysFor, groupsFor, signals, describe, choices, sizes, sizeFor, idleMs, config }
+  return { Room, cast, ids, actions, catalog, keysFor, groupsFor, progress, signals, describe, choices, sizes, sizeFor, idleMs, walkSpeed, config }
 })()
 if (typeof module !== 'undefined') module.exports = PetRoom

@@ -43,16 +43,16 @@ function decoder(receive,skipped,limit=16*1024*1024){
     }
   }
 }
-function application(room,update,{titles=true,localOnly=false,
+function application(room,update,{titles=true,localOnly=false,requireDesktop=false,
   home=process.env.CODEX_HOME||path.join(os.homedir(),'.codex'),
-  connect=p=>net.createConnection(p),openLocal=localTurns,interval=2000,retry=2000}={}){
+  connect=p=>net.createConnection(p),openLocal=localTurns,interval=1500,retry=1000}={}){
   const events=activity(room,{titles})
   const followed=new Map()
   let socket,client,timer,timeout,poll,db,stopped=false,delay=retry,previous='',warn=false
   function status(){
     const text=client?(warn?'Codex 已连接 · 部分状态不可用':'Codex 已连接 · '+(localOnly?'本机':'整个应用')):
-      db?'本机轮次可用 · 等待 Codex 连接':'等待 Codex 桌面端连接'
-    if(previous!==text){previous=text;update(text)}
+      db?'独立陪伴 · 本机轮次可用 · 等待 Codex':'独立陪伴 · 等待 Codex'
+    if(previous!==text){previous=text;update(text,!!client)}
   }
   function follow(hostId,conversationId,refresh=false){
     if(!client)return
@@ -73,13 +73,16 @@ function application(room,update,{titles=true,localOnly=false,
       disconnect()
       status()
       timer=setTimeout(start,delay)
-      delay=Math.min(30000,delay*2)
+      delay=Math.min(2000,delay*2)
     }
     try{current=socket=connect(endpoint(home))}catch{lost();return}
     const send=msg=>current.write(frame(msg))
     timeout=setTimeout(lost,5000)
-    current.once('connect',()=>send({type:'request',method:'initialize',requestId,sourceClientId:'initializing-client',
-      version:0,params:{clientType:'codex-pets'}}))
+    current.once('connect',()=>{
+      if(stopped||socket!==current)return
+      send({type:'request',method:'initialize',requestId,sourceClientId:'initializing-client',
+        version:0,params:{clientType:'codex-pets'}})
+    })
     function receive(msg){
       if(!msg||socket!==current)return
       if(msg.type==='client-discovery-request'&&typeof msg.requestId==='string'){
@@ -95,13 +98,15 @@ function application(room,update,{titles=true,localOnly=false,
         const subscriptions=[...followed.values()]
         followed.clear()
         for(const {hostId,conversationId} of subscriptions)follow(hostId,conversationId)
-        status()
+        if(requireDesktop)scan()
+        else status()
         return
       }
       if(!client||msg.type!=='broadcast'||msg.sourceClientId===client)return
       const {method,params}=msg
       if(method==='ipc-connection-reset'){lost();return}
-      const {conversationId:id,hostId:host}=params||{}
+      const {conversationId,threadId,hostId:host}=params||{}
+      const id=conversationId||threadId
       if(typeof id!=='string'||!id||id.length>256||typeof host!=='string'||!host||host.length>512||
          localOnly&&host!=='local')return
       if(method==='thread-archived'){
@@ -122,25 +127,46 @@ function application(room,update,{titles=true,localOnly=false,
     current.once('close',lost)
   }
   function scan(){
+    clearTimeout(poll)
+    if(stopped)return
     try{
       db??=openLocal(home,titles)
-      if(db)events.local(db.read(),follow)
-    }catch{db?.close();db=null}
+      if(db)events.local(db.read(),follow,Date.now(),requireDesktop&&!client)
+    }catch{
+      // Clear index-only tasks when the database disappears. Live IPC
+      // tasks have their own stream and survive the failed read.
+      db?.close();db=null
+      events.local([],follow)
+    }
     status()
-    if(!stopped)poll=setTimeout(scan,db?interval:15000)
+    // The pipe, Desktop UI and local indexes can become available in any
+    // order. Keep exactly one poll even when a handshake forces a scan.
+    if(!stopped)poll=setTimeout(scan,interval)
   }
   function disconnect(){
     clearTimeout(timer);clearTimeout(timeout)
-    const old=socket
+    const old=socket,attached=!!client
     client=null;socket=undefined
     if(stopped)followed.clear()
     old?.destroy()
-    events.disconnect()
+    // Failed probes during startup must not discard a local turn between
+    // its first and final index reads, or reset the observation baseline.
+    if(attached||stopped)events.disconnect(requireDesktop||stopped)
+    if(attached&&requireDesktop||stopped){
+      db?.close();db=null
+    }
+    if(stopped)clearTimeout(poll)
   }
   return {
-    open(){start();scan()},
+    open(){
+      if(requireDesktop){
+        status()
+        poll=setTimeout(scan,interval)
+      }else scan()
+      start()
+    },
     reconnect(){disconnect();delay=retry;status();start()},
-    close(){stopped=true;clearTimeout(poll);disconnect();db?.close();db=null}
+    close(){stopped=true;disconnect()}
   }
 }
 module.exports={application,endpoint,frame,decoder}

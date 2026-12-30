@@ -15,10 +15,11 @@ function sshHost(value){
 }
 function settings(runtime,env=process.env){
   const file=path.resolve(runtime,'../pet.config.json')
-  const cfg=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')):{}
+  const cfg=env.CODEX_PET_MODE!=='standalone'&&fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')):{}
   const dest=env.CODEX_PET_SSH_HOST??cfg.sshHost??''
   const mode=env.CODEX_PET_MODE??cfg.mode??'auto'
-  if(!['auto','observer','hooks'].includes(mode))throw Error('mode 应为 auto、observer 或 hooks。')
+  if(mode==='standalone')return {mode,host:'',remotePort:47431,titles:false}
+  if(!['auto','standalone','observer','hooks'].includes(mode))throw Error('mode 应为 auto、standalone、observer 或 hooks。')
   if(mode==='observer'&&!dest)throw Error('请为 observer 模式指定 sshHost。')
   return {
     mode,

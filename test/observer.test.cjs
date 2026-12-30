@@ -37,7 +37,7 @@ function fixture(titles=true){
   }
   const scan=async()=>{now+=2000;const n=await state.scan(call,now);room.tick();return n}
   const bubbles=()=>ids.map(id=>room.snapshot().pets[id].bubble).filter(Boolean)
-  return {threads,add,scan,bubbles,room}
+  return {threads,add,scan,bubbles,room,state}
 }
 const active=(thread,...activeFlags)=>{thread.status={type:'active',activeFlags};thread.turn.status='inProgress'}
 const settle=(thread,status='completed')=>{thread.status={type:'idle'};thread.turn.status=status}
@@ -154,4 +154,20 @@ test('WebSocket over SSH pipes ignores interactive server requests, reconnects o
   watch.close()
   assert.equal(starts,2);assert.equal(kills,2)
   assert.deepEqual(commands,Array(2).fill(['initialize','initialized','thread/loaded/list']).flat())
+})
+
+test('metadata-only SSH work rotates until a disconnect, then returns to sleep',async()=>{
+  const {state,room,add,scan}=fixture()
+  active(add('thread','a'))
+  await scan()
+  const first=room.snapshot().pets.gpt
+  assert.equal(first.phase,'work')
+  await scan();await scan()
+  assert.equal(room.snapshot().pets.gpt.action,first.action)
+  await scan()
+  assert.notEqual(room.snapshot().pets.gpt.action,first.action)
+  state.disconnect()
+  assert.equal(room.snapshot().running,0)
+  assert(room.snapshot().pets.gpt.asleep)
+  assert.deepEqual(room.recent,[])
 })

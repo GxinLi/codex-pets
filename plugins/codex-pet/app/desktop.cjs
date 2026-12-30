@@ -1,7 +1,7 @@
 'use strict'
-const { app, BrowserWindow, Menu, Tray, screen, shell, ipcMain, nativeImage, dialog } = require('electron')
+const { app, BrowserWindow, Menu, Tray, screen, shell, ipcMain, dialog } = require('electron')
 const { create, save, read, publicDir, runtimeDir } = require('./server.cjs')
-const { cast, ids, actions, catalog, keysFor, groupsFor, sizes, choices, sizeFor } = require('../public/room.js')
+const { cast, ids, actions, catalog, keysFor, groupsFor, sizes, choices, sizeFor, walkSpeed } = require('../public/room.js')
 const { ownerAlive } = require('./follow.cjs')
 const {settings}=require('./config.cjs')
 const path = require('node:path')
@@ -15,8 +15,9 @@ app.setAppUserModelId('local.codex.pet')
 app.setName('桌角小队')
 const positionsFile = path.join(runtimeDir,'positions.json')
 const windows = new Map()
-const icon = path.join(publicDir,'icon.png')
-const owner=process.env.PET_ROOM_OWNER
+const icon = path.join(publicDir,process.platform==='win32'?'icon.ico':'icon.png')
+const trayIcon = path.join(publicDir,process.platform==='win32'?'tray.ico':'tray.png')
+let owner=process.env.PET_ROOM_OWNER
 let positions = read(positionsFile) || {}, service, url, timer, tray, menuSettings
 let connection,ownerTimer,quitting=false
 const maxWidth = 230
@@ -94,14 +95,18 @@ function menu(id) {
           label:key==='special'?cast[id].special:actions[key],click:cmd('play',key)
         }))
       }))},
-      {label:sleeping?'叫醒':'睡觉',click:cmd(sleeping?'wake':'sleep')},
+      {label:sleeping?'叫醒':'休息，暂不跟随任务',click:cmd(sleeping?'wake':'sleep')},
       {label:'暂时隐藏',enabled:s.enabled.length>1,click:cmd('hide')},{type:'separator'}
     )
   }
-  const {running,sources,connection:status}=service.state()
+  const {running,sources,connection:status,linkCodex,linkLocked,linked}=service.state()
+  const free=!linked||!s.autoSleep
   const counts=sources.local||sources.remote?'本机 '+sources.local+' · 远程 '+sources.remote:'进行中 '+running
   list.push({label:(status||'正在启动')+' · '+counts,enabled:false})
-  if(connection.mode!=='hooks'||connection.host)
+  list.push({label:'自动联动 Codex（只读）',type:'checkbox',checked:linkCodex,enabled:!linkLocked,
+    click:()=>service.setLink(!linkCodex)})
+  if(owner)list.push({label:'关闭 Codex 后继续陪伴',click:stayOpen})
+  if(linkCodex&&(connection.mode!=='hooks'||connection.host))
     list.push({label:'重新连接',click:service.reconnect})
   list.push({type:'separator'})
   list.push({label:'打开控制面板',click:open},
@@ -112,10 +117,16 @@ function menu(id) {
     }))},
     {label:id?cast[id].name+'的大小':'全体大小',submenu:sizes.map((n,i)=>({label:['小','中','大'][i],type:'radio',
       checked:id?sizeFor(s,id)===n:s.enabled.every(who=>sizeFor(s,who)===n),click:cmd('size',n)}))},
-    {label:'自动碎碎念',submenu:choices.map((n,i)=>({label:['关闭','每 30 秒','每 90 秒','每 5 分钟'][i],type:'radio',checked:s.interval===n,click:cmd('interval',n)}))},
-    {label:'空闲时散步',type:'checkbox',checked:s.roam,click:cmd('roam',!s.roam)},
+    {label:'联动时无任务就睡觉',type:'checkbox',enabled:linkCodex,checked:s.autoSleep,click:cmd('autoSleep',!s.autoSleep)},
+    {label:'自动碎碎念',enabled:free,submenu:choices.map((n,i)=>({label:['关闭','每 30 秒','每 90 秒','每 5 分钟'][i],type:'radio',checked:s.interval===n,click:cmd('interval',n)}))},
+    {label:'空闲时散步',type:'checkbox',checked:s.roam,enabled:free,click:cmd('roam',!s.roam)},
     {label:'全部归位',click:home},{type:'separator'},{label:owner?'退出到下次启动 Codex':'退出桌角小队',click:()=>app.quit()})
   return Menu.buildFromTemplate(list)
+}
+function stayOpen(){
+  clearInterval(ownerTimer)
+  owner=undefined
+  if(service)sync(service.state())
 }
 function sync(snapshot){
   if(quitting)return
@@ -145,7 +156,7 @@ function sync(snapshot){
       if(!p.win.isVisible()) p.win.showInactive()
     }
   }
-  const menuKey=JSON.stringify([snapshot.settings,snapshot.connection,snapshot.running,snapshot.sources])
+  const menuKey=JSON.stringify([snapshot.settings,snapshot.connection,snapshot.running,snapshot.sources,snapshot.linkCodex,owner])
   if(tray && menuSettings!==menuKey){
     menuSettings=menuKey
     tray.setContextMenu(menu())
@@ -208,7 +219,7 @@ function animate(){
     if(ignore!==p.ignored){p.win.setIgnoreMouseEvents(ignore);p.ignored=ignore}
     if(ignore && p.pose.action==='walk'){
       active=true
-      const distance=(p.fraction||0)+dt*88*.91*p.size/320
+      const distance=(p.fraction||0)+dt*walkSpeed*p.size/320
       p.fraction=distance%1
       if(distance<1) continue
       const next=box.x+p.direction*Math.floor(distance)
@@ -238,7 +249,7 @@ async function start(){
   console.log('桌角小队 · 控制面板 '+url)
   app.dock?.hide()
   try {
-    tray=new Tray(nativeImage.createFromPath(icon).resize({width:24,height:24}))
+    tray=new Tray(trayIcon)
     tray.setToolTip('桌角小队')
     tray.on('click',open)
   } catch(err) {console.warn('托盘不可用，请右键桌宠打开控制面板。',err.message)}
@@ -255,9 +266,18 @@ app.on('before-quit',()=>{
   clearTimeout(timer);clearInterval(ownerTimer)
   service?.close();tray?.destroy()
 })
-if(!app.requestSingleInstanceLock()) app.quit()
+if(!app.requestSingleInstanceLock({followed:!!owner})) app.quit()
 else {
-  app.on('second-instance',()=>{if(url)open()})
+  app.on('second-instance',(_event,_argv,_cwd,data)=>{
+    if(data?.followed){
+      // The watcher saw Desktop start while a manual room was already open.
+      // Wake the pending monitor without taking ownership of this session.
+      if(service&&!service.room.linked)service.reconnect()
+      return
+    }
+    if(owner)stayOpen()
+    if(url)open()
+  })
   app.whenReady().then(start).catch(err=>{
     dialog.showErrorBox('桌角小队',err.code==='EADDRINUSE'?'本地端口正被使用。请先关闭已启动的浏览器版。':err.message)
     app.quit()

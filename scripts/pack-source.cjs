@@ -17,7 +17,7 @@ const entries=[
   'art/meadow.png', 'art/sheets',
   'plugins/codex-pet','scripts','test','docs','windows','preview/trio.gif','preview/panel.png','preview/bubbles.png'
 ]
-const allowed=/\.(?:js|cjs|css|svg|md|html|json|txt|go|mod|yml|png|webp|webm|mp4|gif)$/
+const allowed=/\.(?:js|cjs|py|ps1|css|svg|ico|md|html|json|txt|go|mod|yml|png|webp|webm|mp4|gif)$/
 fs.mkdirSync('.work',{recursive:true})
 fs.mkdirSync('dist',{recursive:true})
 const temp=fs.mkdtempSync(path.resolve('.work/source-'))

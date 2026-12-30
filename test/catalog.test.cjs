@@ -86,11 +86,13 @@ test('large changes of view spread the silhouette change across several frames',
   c.scale(.8,.8)
   for(const id of ids){
     const draw=await character(id)
-    for(const key of ['paint','read','sleep','walk']){
+    for(const key of ['paint','read','sleep','walk','walk-left','dance']){
       const at=animator(id,key)
+      const frames=Math.round(seconds(key)*rate(key))
       let prior
-      for(let i=0;i<=22;i++){
-        const {pose,name,amount}=at(i/(seconds(key)*rate(key)))
+      const end=key==='paint'||key==='sleep'?22:frames
+      for(let i=0;i<=end;i++){
+        const {pose,name,amount}=at(i/frames)
         c.clearRect(0,0,320,320)
         draw(c,pose,name,amount)
         const pixels=c.getImageData(0,0,256,256).data

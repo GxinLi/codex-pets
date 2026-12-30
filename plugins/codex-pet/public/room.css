@@ -45,6 +45,8 @@ i{display:inline-block;width:8px;height:8px;background:#bc9146;border-radius:50%
 .bubble[data-phase=done]{background:#e4ffda;color:#195a37}
 .bubble[data-phase=ask]:after{border-top-color:#fff1c9}
 .bubble[data-phase=done]:after{border-top-color:#e4ffda}
+.bubble[data-phase=connected]{background:#e5f3ff;color:#214b76}
+.bubble[data-phase=connected]:after{border-top-color:#e5f3ff}
 .panels{display:grid;grid-template-columns:1.95fr 1fr;gap:20px;margin-top:20px}
 .panel,.popup{background:#fff;border:1px solid var(--line);border-radius:21px;box-shadow:0 2px 4px #29361c03}
 .panel{padding:22px 24px}
@@ -64,6 +66,9 @@ i{display:inline-block;width:8px;height:8px;background:#bc9146;border-radius:50%
 #categories button{font-size:13px;color:var(--mute);border-radius:0;border-bottom:2px solid transparent;padding:7px 9px 10px}
 #categories button[aria-pressed=true]{color:var(--pine);border-color:var(--pine);font-weight:700}
 #categories button:hover{color:var(--pine)}
+#categories:has(.personal){display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+#categories:has(.personal) button{padding:7px 2px;grid-column:span 3}
+#categories:has(.personal) .personal{grid-column:span 2}
 #actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #actions button[hidden]{display:none}
 #actions button{background:#f8f9f5;min-width:0;padding:8px 2px 10px;gap:4px;font-size:13px;flex-direction:column;border:1px solid transparent;border-radius:13px}
@@ -85,6 +90,8 @@ input[role=switch]{width:38px;height:22px;border-radius:14px;background:#cdd4d0;
 input[role=switch]:before{content:'';position:absolute;left:3px;top:3px;border-radius:50%;background:white;width:16px;height:16px;transition:translate .16s}
 input[role=switch]:checked{background:#34765d}
 input[role=switch]:checked:before{translate:16px 0}
+label:has(:disabled){opacity:.58}
+label :disabled{cursor:default}
 footer{font-size:12px;color:var(--mute);text-align:center;margin:19px 0 25px}
 .popup{position:fixed;z-index:10;box-shadow:0 9px 40px #203c322b;padding:10px;border-radius:14px}
 #context button{width:100%;display:block;text-align:left;font-size:14px}
@@ -106,6 +113,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;margin:19px 0 25px}
   #actionCount{display:none}
   #solo,#speak{font-size:12px;margin-right:0;padding:7px}
   #categories{gap:2px}#categories button{padding:6px 4px 8px;font-size:12px;flex:1;white-space:nowrap}
+  #categories:has(.personal) .personal{grid-column:span 4}
   #actions{grid-template-columns:repeat(3,1fr);gap:7px}
   #actions canvas{width:56px;height:56px}
   #targets{gap:5px;margin:10px 0}

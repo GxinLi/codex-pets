@@ -1,5 +1,5 @@
 'use strict'
-const {Room,cast,ids,actions,catalog,keysFor,groupsFor,describe,sizes,sizeFor} = PetRoom
+const {Room,cast,ids,actions,catalog,keysFor,groupsFor,describe,sizes,sizeFor,progress} = PetRoom
 const $ = id => document.getElementById(id)
 const offline = !!window.framesByPath || location.protocol === 'file:'
 const petNodes = {}
@@ -45,7 +45,7 @@ async function send(payload,event=false) {
 const act = (type,id=selected,value) => send({type,id,value})
 function targets() { return selected === 'all' ? state.settings.enabled : [selected] }
 function playable() {
-  if (targets().every(id=>state.pets[id].asleep)) { hint('正在睡觉，轻点桌宠就能叫醒。'); return false }
+  if (targets().every(id=>state.pets[id].manualSleep)) { hint('正在休息，轻点桌宠就能叫醒。'); return false }
   if (targets().every(id=>state.pets[id].phase === 'ask')) { hint('正在等待确认，任务提醒优先显示。'); return false }
   return true
 }
@@ -56,7 +56,7 @@ function choose(id) {
   $('personality').textContent=selected==='all'
     ?show.map(who=>cast[who].name+' · '+cast[who].trait).join('　')
     :cast[id].name+' · '+cast[id].trait+'　'+cast[id].bio
-  const keys=keysFor(id),groups=groupsFor(id)
+  const keys=keysFor(id),groups=groupsFor(id),common=groupsFor('all')
   $('actionCount').textContent=id==='all'
     ?'每只 '+keysFor(show[0]).length+' 个 · 全体通用 '+keys.length+' 个'
     :keys.length+' 个动作 · '+keys.filter(k=>catalog[k].owner).length+' 个专属'
@@ -81,8 +81,9 @@ function choose(id) {
   for(const [group,label] of Object.entries(groups)){
     const tab=button(tabs,label,()=>display(group))
     tab.dataset.group=group
+    if(!common[group])tab.classList.add('personal')
   }
-  display(last&&groups[last]&&!groupsFor('all')[last]?last:Object.keys(groups)[0])
+  display(last&&groups[last]&&!common[last]?last:Object.keys(groups)[0])
   syncSize()
 }
 function syncSize(){
@@ -98,14 +99,14 @@ function highlight() {
 function pop(id,x,y) {
   const menu = $('context')
   menu.replaceChildren()
-  const asleep = state.pets[id].asleep
+  const asleep = state.pets[id].manualSleep
   function entry(label,run) {button(menu,label,()=>{menu.hidden=true;run()})}
   if (!asleep) {
     entry('听一句碎碎念',()=>act('chatter',id))
     entry(cast[id].special,()=>act('play',id,'special'))
     entry('点播其他动作',()=>choose(id))
   }
-  entry(asleep?'叫醒':'睡觉',()=>act(asleep?'wake':'sleep',id))
+  entry(asleep?'叫醒':'休息，暂不跟随任务',()=>act(asleep?'wake':'sleep',id))
   if (state.settings.enabled.length>1) entry('暂时隐藏',()=>act('hide',id))
   menu.hidden=false
   menu.style.left=Math.max(4,Math.min(x,innerWidth-menu.offsetWidth-5))+'px'
@@ -164,7 +165,7 @@ function layout() {
   })
 }
 function render() {
-  const {enabled,interval,roam}=state.settings
+  const {enabled,interval,roam,autoSleep}=state.settings
   const list=enabled.join()
   if(list!==previousList){
     $('targets').replaceChildren()
@@ -184,6 +185,8 @@ function render() {
     else {
       const sprite=el.querySelector('canvas')
       PetStage.play(sprite,id,p.action,false,p.restMs,p.asleep,p.phase)
+      const status=p.manualSleep?'休息':p.asleep?'睡觉':progress[p.phase]||({ask:'等你确认',done:'已完成',connected:'已连接'})[p.phase]
+      el.lastChild.textContent=cast[id].model+' · '+(status||cast[id].name)
       const line=p.phase==='ask'||p.phase==='done'?p.bubble.replace(' · ','\n'):p.bubble
       if(el.firstChild.textContent!==line)el.firstChild.textContent=line
       el.firstChild.title=p.bubble
@@ -193,10 +196,17 @@ function render() {
   syncSize()
   $('interval').value=String(interval)
   $('roam').checked=roam
+  const sleeping=autoSleep&&state.linked
+  $('linkCodex').checked=!!state.linkCodex
+  $('linkCodex').disabled=offline||state.linkLocked||state.linkCodex===undefined
+  $('autoSleep').checked=autoSleep
+  $('autoSleep').disabled=!state.linkCodex
+  $('roam').disabled=$('interval').disabled=sleeping
+  $('stageHint').textContent=sleeping&&!state.running?'有任务自动醒来 · 可直接点播':'轻点听碎碎念 · 拖动换位置'
   const {local,remote}=state.sources
-  $('source').textContent=offline?'离线模拟':state.connection||'正在连接'
+  $('source').textContent=offline?'独立陪伴 · 离线预览':state.linkLocked?'独立陪伴 · 配置已关闭联动':state.connection||'正在连接'
   if(local||remote)$('source').textContent+='（本机 '+local+' · 远程 '+remote+'）'
-  $('connection').lastChild.textContent=state.running?'进行中 '+state.running:offline?'离线预览':state.desktop?'桌宠在线':'服务在线'
+  $('connection').lastChild.textContent=state.running?'进行中 '+state.running:offline?'离线预览':!state.linked?'独立陪伴':state.desktop?'桌宠在线':'服务在线'
   if(!helpTimer)hint()
   const entries=$('entries')
   entries.replaceChildren()
@@ -223,7 +233,7 @@ async function demo(){
   activeDemo=true
   $('demo').disabled=true
   const tid=Date.now().toString(16).padStart(16,'0')
-  for (const [phase,delay] of [['think',1900],['edit',2300],['ask',2800],['work',1700],['done',0]]) {
+  for (const [phase,delay] of [['think',3100],['edit',3400],['run',3900],['ask',3200],['work',2600],['done',0]]) {
     if (!await send({phase,tid,sid:'decade0000000000'},true)) break
     await new Promise(resolve=>setTimeout(resolve,delay))
   }
@@ -244,6 +254,8 @@ function init(){
   $('solo').onclick=()=>{if(playable())act('solo')}
   sizes.forEach((px,i)=>{button($('sizes'),['小','中','大'][i],()=>act('size',selected,px)).dataset.px=px})
   $('speak').onclick=()=>{if(playable()) act('chatter')}
+  $('linkCodex').onchange=e=>act('linkCodex',null,e.target.checked)
+  $('autoSleep').onchange=e=>act('autoSleep',null,e.target.checked)
   $('roam').onchange=e=>act('roam',null,e.target.checked)
   $('interval').onchange=e=>act('interval',null,+e.target.value)
   $('restore').onclick=returnHome
@@ -267,11 +279,11 @@ function init(){
     room=new Room(read('settings')||{}, ()=>{
       store('settings',room.settings)
       update(room.snapshot())
-    },Date.now,()=> '桌宠演示')
+    },Date.now,()=> '桌宠演示',false)
     update(room.snapshot())
     setInterval(()=>room.tick(),100)
   } else {
-    update(new Room().snapshot())
+    update(new Room({},undefined,undefined,null,false).snapshot())
     const events=new EventSource('/events')
     events.onmessage=e=>{
       const {snapshot}=JSON.parse(e.data)
@@ -308,7 +320,7 @@ function init(){
       if(!directions[id]||x<=edge) directions[id]=1
       if(x>=w-edge) directions[id]=-1
       PetStage.face(el.querySelector('canvas'),directions[id])
-      positions[id]=[(x+directions[id]*dt*88*.91*size/320)/w,positions[id]?.[1]||.51]
+      positions[id]=[(x+directions[id]*dt*PetRoom.walkSpeed*size/320)/w,positions[id]?.[1]||.51]
       moved=true
     }
     if(moved)layout()
