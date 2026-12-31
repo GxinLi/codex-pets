@@ -50,6 +50,35 @@ test('read-only proxy uses the validated SSH alias, no reverse port or remote in
   assert.throws(()=>observerArgs('-oFoo=yes'))
   assert.throws(()=>observerArgs('bad;echo'))
 })
+test('unloaded SSH names are display only, filtered, deduplicated and discarded on disconnect',async()=>{
+  for(const titles of [true,false]){
+    const {state,add,scan,room}=fixture(titles)
+    const a=add('active','t')
+    active(a,'waitingOnApproval')
+    await scan()
+    let queries=0
+    const recent=async(method,params)=>{
+      assert.equal(method,'thread/list')
+      assert.deepEqual(params,{modelProviders:[],useStateDbOnly:true,limit:20,archived:false})
+      queries++
+      const t={status:{type:'notLoaded'},name:'历史会话',preview:'PRIVATE',cwd:'PRIVATE'}
+      return {data:[{...t,id:'old'},{...t,id:a.id},{...t,id:'child',parentThreadId:'old'},
+        {...t,id:'side',attachedToThreadId:'old'},{...t,id:'agent',source:{subAgent:{}}}]}
+    }
+    await state.recent(recent,1000)
+    await state.recent(recent,3000)
+    assert.equal(queries,1)
+    assert.deepEqual(state.summary(),[
+      {source:'remote',title:titles?'优化桌宠':'',state:'waiting'},
+      {source:'remote',title:titles?'历史会话':'',state:'unloaded'}
+    ])
+    assert.equal(room.snapshot().running,1)
+    state.disconnect()
+    assert.deepEqual(state.summary(),[])
+    assert.equal(room.snapshot().running,0)
+  }
+})
+
 test('ignore historical completions, input vs approval, no progress or duplicate bubbles',async()=>{
   const {room,bubbles,add,scan}=fixture()
   const a=add('a','old')
@@ -153,7 +182,7 @@ test('WebSocket over SSH pipes ignores interactive server requests, reconnects o
   }
   watch.close()
   assert.equal(starts,2);assert.equal(kills,2)
-  assert.deepEqual(commands,Array(2).fill(['initialize','initialized','thread/loaded/list']).flat())
+  assert.deepEqual(commands,Array(2).fill(['initialize','initialized','thread/loaded/list','thread/list']).flat())
 })
 
 test('metadata-only SSH work rotates until a disconnect, then returns to sleep',async()=>{
@@ -162,7 +191,8 @@ test('metadata-only SSH work rotates until a disconnect, then returns to sleep',
   await scan()
   const first=room.snapshot().pets.gpt
   assert.equal(first.phase,'work')
-  await scan();await scan()
+  // Three 2s polls must not cut off the slower laptop animation.
+  await scan();await scan();await scan()
   assert.equal(room.snapshot().pets.gpt.action,first.action)
   await scan()
   assert.notEqual(room.snapshot().pets.gpt.action,first.action)

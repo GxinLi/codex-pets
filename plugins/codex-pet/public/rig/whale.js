@@ -285,5 +285,20 @@ function WhaleActions(add,score){
     ['front','lap','lift','hush'],['right','lap','palm','happy'],
     ['front','waist','hold','smile'],['down','lap','low']
   ],'windmill')
+  play('juggle','三球抛接',7.2,.45,[
+    ['down','low','palm'],['highL','fling','wait','oh'],
+    ['highR','wait','up','smile'],['highL','up','press','happy'],
+    ['highR','press','fling','oh'],['lift','palm','palm','laugh'],['dip','fold','fold']
+  ])
+  debug('filing','清点归档',7.2,.48,[
+    ['nearL','pull','pat'],['nearR','fold','edge'],['down','wait','pinch'],
+    ['nearL','edge','sleeve','hush'],['right','hug','wait','oh'],
+    ['dip','press','press','closed'],['front','join','join','smile']
+  ])
+  goofy('pace','踱步等回复',7.2,.55,[
+    ['left','loose','waist'],['farL','brow','wait'],['nearL','rest','lip','hush'],
+    ['right','pull','loose'],['farR','waist','brow','oh'],
+    ['nearR','cheek','rest'],['front','side','palm','smile']
+  ])
 }
 if(typeof module!=='undefined')module.exports=WhaleActions

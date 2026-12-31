@@ -70,21 +70,8 @@ const PetPortrait=(()=>{
     }
     return draw
   }
-  function create(id,spec,head,body,image,atlas,canvas){
-    const [x,y]=spec.chin,[left,right,row]=spec.eyes
-    const face=projector(canvas,x,row,sizes[id],0,y+20,true)
-    const dress=projector(canvas,x,y,38,y-16,320,false)
-    const cloth=body.getContext('2d').getImageData(0,y-16,320,336-y)
-    const sheet=canvas(320,320),c=sheet.getContext('2d',{willReadFrequently:true})
-    const skin=cheek[id],fish=id==='deepseek',orange=id==='claude'
-    const ink=fish?'#28243a':orange?'#5e3730':'#65404a'
-    function oval(cx,cy,w,h,fill){
-      c.beginPath();c.ellipse(cx,cy,w,h,0,0,Math.PI*2);c.fillStyle=fill;c.fill()
-    }
-    function stroke(x,y,u,v,a,b,color,width){
-      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(u,v,a,b)
-      c.lineCap='round';c.strokeStyle=color;c.lineWidth=width;c.stroke()
-    }
+  function eyelids(id,image,atlas,canvas){
+    const fish=id==='deepseek',orange=id==='claude'
     // Sample the actual sleeping and smiling eyelids. Work in a local
     // horizontal eye frame so either eye can wink independently.
     const lids={}
@@ -105,6 +92,24 @@ const PetPortrait=(()=>{
         return stamp
       })
     }
+    return lids
+  }
+  function create(id,spec,head,body,image,atlas,canvas){
+    const [x,y]=spec.chin,[left,right,row]=spec.eyes
+    const face=projector(canvas,x,row,sizes[id],0,y+20,true)
+    const dress=projector(canvas,x,y,38,y-16,320,false)
+    const cloth=body.getContext('2d').getImageData(0,y-16,320,336-y)
+    const sheet=canvas(320,320),c=sheet.getContext('2d',{willReadFrequently:true})
+    const skin=cheek[id],fish=id==='deepseek',orange=id==='claude'
+    const ink=fish?'#28243a':orange?'#5e3730':'#65404a'
+    function oval(cx,cy,w,h,fill){
+      c.beginPath();c.ellipse(cx,cy,w,h,0,0,Math.PI*2);c.fillStyle=fill;c.fill()
+    }
+    function stroke(x,y,u,v,a,b,color,width){
+      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(u,v,a,b)
+      c.lineCap='round';c.strokeStyle=color;c.lineWidth=width;c.stroke()
+    }
+    const lids=eyelids(id,image,atlas,canvas)
     function eye(p,cx,s){
       const shut=max(p.lid,s<0?p.winkL:p.winkR)
       const k=clamp(shut+.39*p.squint),happy=p.arc
@@ -189,10 +194,13 @@ const PetPortrait=(()=>{
       c.drawImage(head,0,0)
       eye(p,left,-1);eye(p,right,1);mouth(p)
       if(extra)extra(c)
+      // A flat portrait is already complete. Sampling it again through a
+      // cylindrical projection can bend the fringe even at a tiny angle.
+      if(!p.yaw&&!p.pitch)return sheet
       return face(c.getImageData(0,0,320,y+20),glance(p.yaw),p.pitch)
     }
-    return {draw,turn:p=>dress(cloth,p.twist)}
+    return {draw,turn:p=>p.twist?dress(cloth,p.twist):body}
   }
-  return {create,feature}
+  return {create,feature,eyelids}
 })()
 if(typeof module!=='undefined')module.exports=PetPortrait

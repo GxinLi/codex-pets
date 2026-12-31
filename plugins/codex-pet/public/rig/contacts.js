@@ -1,9 +1,10 @@
 'use strict'
-// Authoring landmarks for the original seated props. The browser and desktop
-// players only use whole cels. Node tools can still inspect the source grips.
-const {ramp}=require('./skin.js')
-const {loop,ease,bell}=require('./motion.js')
-const {cos,sin,min,max,PI,atan2,hypot,abs}=Math,tau=2*PI
+// Contact landmarks and moving cutouts in the original 320px paintings.
+const PetContacts=(()=>{
+  const {ramp}=typeof module==='undefined'?PetSkin:require('./skin.js')
+  const {loop,ease,bell}=typeof module==='undefined'?PetMotion:require('./motion.js')
+  const {cos,sin,min,max,PI,atan2,hypot,abs}=Math,tau=2*PI
+  const pour=n=>bell(n,.16,.25,.44,.56)+.72*bell(n,.565,.61,.67,.735)
   const poses={
     wave:'wave',work:'work',think:'think',ask:'ask',done:'jump',sleep:'sleep',walk:'walk',
     tea:'tea',ramen:'ramen',special:'special',dance:'dance',stretch:'dance',bow:'pray',
@@ -36,7 +37,7 @@ const {cos,sin,min,max,PI,atan2,hypot,abs}=Math,tau=2*PI
     boots:[[112,264,165,286],[129,257,167,287],[156,266,190,288]],
     clap:[[170,167],[152,159],[170,183]]
   }
-// Polygons follow the original seams, hems and occlusion boundaries in
+  // Polygons follow the original seams, hems and occlusion boundaries in
   // each 320px drawing. A grip and the object in it share one transform.
   function bind(r){
     const {role:i,key}=r
@@ -115,7 +116,10 @@ const {cos,sin,min,max,PI,atan2,hypot,abs}=Math,tau=2*PI
         [124,193,132,183,145,180,157,185,158,196,148,198,138,203,124,205],
         [115,196,124,188,134,188,149,195,149,205,137,211,124,209,115,207],
         [129,214,134,204,148,199,161,204,161,213,149,222,133,222]
-      ),(p,t)=>[4.7*sin(3*t-.4)*(1-p.beat),-1.8+1.6*cos(3*t-.4),.056*sin(3*t)*(1-p.beat)])
+      ),(p,t)=>{
+        const stroke=sin(3*t-.4),k=1-p.beat
+        return [6.3*stroke*k,-1.9+2.4*cos(3*t-.4)*k,.084*stroke*k]
+      })
     }
     if(key==='ramen'){
       add('sticks',pick(106,105,127),pick(198,194,212),pick(
@@ -135,7 +139,10 @@ const {cos,sin,min,max,PI,atan2,hypot,abs}=Math,tau=2*PI
         [157,215,165,205,183,202,200,201,211,207,225,229,240,227,253,244,248,251,237,247,215,262,211,271,162,256,167,223],
         [152,195,177,182,193,183,207,193,224,220,242,214,251,234,237,235,214,246,208,256,158,242,160,217,149,210],
         [157,211,174,201,190,203,206,203,216,230,235,223,241,243,230,244,211,251,202,264,163,249,157,227]
-      ),p=>{const pour=bell(p.phase,.07,.21,.47,.61);return [0,-4.8*pour,.115*pour]})
+      ),p=>{
+        const tip=pour(p.phase)
+        return [2.4*tip,-5.8*tip,.17*tip]
+      })
     }
     if(key==='kick'){
       add('shoe',pick(125,105,114),pick(247,266,264),pick(
@@ -168,12 +175,15 @@ const {cos,sin,min,max,PI,atan2,hypot,abs}=Math,tau=2*PI
       },false,false,pick(265,258,259))
     }
     if(key==='balloon'){
-      const [x,y]=fixture.string[i]
+      const [x,y]=pick([230,104],[235,103],[228,104])
       add('heart',x,y,pick(
         [181,13,295,13,295,115,238,111,221,112,215,108,221,97,194,82],
         [198,13,296,13,296,114,243,106,229,106,219,103,226,96,203,81],
         [184,13,297,13,297,116,234,113,214,113,212,110,216,101,194,86]
-      ),(p,t)=>[0,0,.057*sin(t-.5)+.012*sin(3*t)])
+      ),(p,t)=>{
+        const n=p.phase,fill=(.4*ramp(n,.15,.38)+.6*ramp(n,.48,.68))*(1-ramp(n,.84,1))
+        return [0,0,.10*sin(t-.5)+.021*sin(3*t),.67+.33*fill]
+      })
     }
     if(key==='swing'){
       const x=pick(160,159,169),y=pick(276,267,279)
@@ -219,4 +229,6 @@ const {cos,sin,min,max,PI,atan2,hypot,abs}=Math,tau=2*PI
     const tip=free.map((v,j)=>v+(lip[j]-v)*k)
     return {lip,lid,tip,k,width}
   }
-module.exports={poses,fixture,bind,straw}
+  return {poses,fixture,bind,straw,pour}
+})()
+if(typeof module!=='undefined')module.exports=PetContacts

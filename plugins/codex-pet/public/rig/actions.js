@@ -47,15 +47,6 @@ const PetActions=(()=>{
   add('butterfly','转身追蝴蝶',6,.26,'nature',(p,{r})=>{
     p.gaze=3.1*sin(r);p.look=-2.5+cos(2*r);p.turn=.18*sin(r)
     p.tilt+=.135*sin(r-.5);p.nod+=2*cos(2*r-.55);p.fin+=.17*cos(2*r)
-  },(c,{r,oval,line,id})=>{
-    c.translate(116*sin(r),-104-16*cos(2*r)+7*sin(5*r));c.rotate(.32*cos(3*r))
-    for(const s of [-1,1]){
-      c.save();c.scale(s*(.66+.32*cos(13*r)),1)
-      oval(c,8,-6,10,7,'#885772',-.66);oval(c,8,4,8,6,'#885772',.47)
-      oval(c,8,-6,8.4,5.6,'#ffd7a0',-.66);oval(c,8,4,6.2,4.6,accents[id],.47)
-      oval(c,11,-8,2,2,'#fff7e5');line(c,0,-5,4,-11,1.2,'#80576c');c.restore()
-    }
-    oval(c,0,0,2,7,'#734962')
   })
   add('fireflies','背身看萤火虫',7.2,.48,'nature',(p,{r})=>{
     p.tilt+=.1*cos(r);p.gaze=2.7*sin(2*r);p.look=2.6*cos(r);p.mouth=.32
@@ -207,11 +198,16 @@ const PetActions=(()=>{
     c.beginPath();c.moveTo(-10,0);c.lineTo(22,0);c.lineTo(-3,5);c.lineTo(-12,12)
     c.fillStyle=accents[id];c.fill();c.stroke()
   })
-  add('garden','种花',6.6,.72,'nature',(p,{n,r,bell})=>{
+  add('garden','种花',6.6,.79,'nature',(p,{n,r,bell,id})=>{
     const tend=bell(n,.06,.28,.44,.78)
     p.turn=.18*tend;p.lean+=.1*tend;p.sit=.91*tend;p.nod+=7*tend
     p.look=2.4;p.gaze=2.6;p.smile=bell(n,.58,.7,.84,.96)
     p.tilt+=.09*sin(r-.5);p.tail+=.23*tend;p.fin+=.16*p.smile
+    if(id!=='deepseek'){
+      const check=bell(n,.44,.49,.54,.58),bloom=bell(n,.69,.76,.89,1)
+      p.nod-=7*check+12*bloom;p.tilt+=.12*check-.095*bloom
+      p.lid=max(p.lid,bell(n,.79,.815,.86,.89))
+    }
   })
   const [sequence,dragon,orange,whale]=typeof module==='undefined'
     ?[PetSequence,DragonActions,OrangeActions,WhaleActions]
@@ -225,6 +221,41 @@ const PetActions=(()=>{
   const keysFor=id=>Object.keys(catalog).filter(k=>!catalog[k].owner||catalog[k].owner===id)
   const walkSeconds=4*catalog.walk.seconds
   const walkSpeed=88*.91/catalog.walk.seconds
-  return {catalog:Object.freeze(catalog),keysFor,groupsFor,walkSeconds,walkSpeed}
+  // File names in the supplied dsh-pet 0.4.1 pack. These tracks are
+  // served byte for byte, including their original transparent margins.
+  const whaleFilms=Object.freeze({
+    idle:'待机呼吸休闲',wave:'点击回应-元气挥手',think:'工作状态-思考冒泡',
+    work:'写代码','tap-code':'工作状态-忙碌点按',rice:'吃白饭',cube:'原地专心玩魔方',
+    'tail-tap':'用鲸鱼尾巴拍打地面',juggle:'三球抛接',filing:'工作状态-清点归档',pace:'工作状态-原地踱步张望',
+    done:'工作状态-雀跃庆祝',ask:'东张西望',rethink:'深度思考碎碎念',daze:'碎碎念-发呆碎碎念',
+    'sleep-start':'睡觉-开始','sleep-loop':'睡觉-循环','sleep-end':'睡觉-起来',sleep:'原地小憩沉眠',
+    sleepy:'打瞌睡被惊醒',yawn:'哈欠连天',special:'鲸鱼吐泡泡特效',dance:'小幅度原地360度旋转展示',
+    bow:'女仆屈膝礼仪',stretch:'超大伸懒腰',kitten:'撸猫',swing:'荡秋千',balloon:'吹气球',
+    butterfly:'蝴蝶蜜蜂环绕头顶开花',gamepad:'玩游戏气急败坏',drag:'被鼠标拖拽悬空反馈'
+  })
+  const filmFor=(id,key)=>id==='deepseek'&&Object.hasOwn(whaleFilms,key)?whaleFilms[key]:null
+  const transitions=Object.freeze({'sleep-start':1.4,'sleep-end':1.2,drag:3.2})
+  const clipsFor=id=>[...keysFor(id),'walk-left','sleep-loop',...Object.keys(transitions)]
+  // Keep all 241 frames at the supplied 24 fps. The original cel clock
+  // remains independent so changing tempo never changes the atlas layout.
+  const clipRate=24
+  const filmSeconds=241/clipRate
+  const tempo={idle:.50,'sleep-loop':.88,sleep:.84,walk:.8,'walk-left':.8,
+    wave:.64,ask:.73,done:.76,think:.72,work:.74,dance:.76,peek:.77,
+    'catch-comet':.7,'star-map':.74,'cloud-spin':.7,
+    'leaf-waltz':.74,'moon-phase':.78,moth:.74}
+  function tempoFor(key){
+    if(Object.hasOwn(tempo,key))return tempo[key]
+    return catalog[key].seconds>=9.5?1:catalog[key].seconds>=7?.81:.77
+  }
+  const sourceSeconds=key=>key==='walk'||key==='walk-left'?walkSeconds:
+    key==='sleep-loop'?catalog.sleep.seconds:catalog[key].seconds
+  // The scheduler and the video end on the same 24 fps frame boundary.
+  const clipLength=seconds=>Math.round(seconds*clipRate)/clipRate
+  const playSeconds=(id,key)=>filmFor(id,key)?filmSeconds:
+    clipLength(Object.hasOwn(transitions,key)?transitions[key]:sourceSeconds(key)/tempoFor(key))
+  const clockRate=(id,key)=>sourceSeconds(key)/playSeconds(id,key)
+  return {catalog:Object.freeze(catalog),keysFor,groupsFor,walkSeconds,walkSpeed,filmFor,clipsFor,transitions,clipRate,
+    sourceSeconds,playSeconds,clockRate}
 })()
 if(typeof module!=='undefined')module.exports=PetActions

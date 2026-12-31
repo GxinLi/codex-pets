@@ -2,10 +2,14 @@
 // A portable review page. Step through the same transparent videos the
 // desktop app plays, including the actual frame shown on each side of a cut.
 const fs=require('node:fs')
-const {folder,seconds,fps}=require('./clips.cjs')
+const {folder,fps}=require('./clips.cjs')
+const {grades,playSeconds,filmFor}=require('../plugins/codex-pet/public/rig/motion.js')
 const {ids,catalog}=require('../plugins/codex-pet/public/room.js')
 const cels=require('../plugins/codex-pet/public/rig/cels.js')
 const scenes=[
+  ['风筝 · 山茶 · 抛接','kite','camellia','juggle'],
+  ['星灯 · 怀表 · 归档','lantern','pendulum','filing'],
+  ['彩虹 · 纸鹤 · 踱步','rainbow','paper-crane','pace'],
   ['相机 · 手镜 · 白饭','camera','mirror','rice'],
   ['清单 · 梳子 · 算盘','checklist','comb','abacus'],
   ['画架写生','paint'],['翻书','read'],['打开电脑','work'],
@@ -28,11 +32,11 @@ const scenes=[
   title,
   tracks:ids.map((id,i)=>{
     const key=keys[i]||keys[0]
-    const prop=cels.handoffs[id][key]
-    const frames=Math.round(fps*seconds(key))
+    const prop=!filmFor(id,key)&&cels.handoffs[id][key]
+    const frames=Math.round(fps*playSeconds(id,key))
     return {
       label:keys.length===1?title:catalog[key].label,
-      frames,
+      frames,grade:grades[id],wide:!!filmFor(id,key),
       ...(prop||key==='paint'?{release:Math.floor((prop?.end??.68)*frames)}:{}),
       src:'data:video/webm;base64,'+fs.readFileSync(folder+'/'+id+'/'+key+'.webm').toString('base64')
     }
@@ -113,6 +117,8 @@ async function select(i){
     v.onloadeddata=resolve
     v.onerror=()=>{$('#hint').textContent='请用支持透明 WebM 的浏览器打开此文件。'}
     v.previousElementSibling.textContent=scene.tracks[j].label
+    v.style.filter=scene.tracks[j].grade
+    v.style.transform=scene.tracks[j].wide?'scaleX(-1)':''
     v.src=scene.tracks[j].src
   })))
   if(token===version){seek(frame);playback(paused)}

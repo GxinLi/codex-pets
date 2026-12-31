@@ -13,11 +13,11 @@ const out=path.resolve('dist',name+'-source.zip')
 const entries=[
   '.agents/plugins/marketplace.json','.github/workflows/ci.yml','.gitignore','.gitattributes',
   'README.md','README.zh-CN.md','LICENSE','ASSETS.md','CHANGELOG.md','CONTRIBUTING.md',
-  'package.json','package-lock.json','manage.cjs','pet.config.example.json',
+  'package.json','package-lock.json','manage.cjs','pet.config.example.json','Start-Pets.cmd',
   'art/meadow.png', 'art/sheets',
-  'plugins/codex-pet','scripts','test','docs','windows','preview/trio.gif','preview/panel.png','preview/bubbles.png'
+  'plugins/codex-pet','scripts','test','docs','windows','preview/trio.gif','preview/panel.png','preview/bubbles.png','preview/review.html'
 ]
-const allowed=/\.(?:js|cjs|py|ps1|css|svg|ico|md|html|json|txt|go|mod|yml|png|webp|webm|mp4|gif)$/
+const allowed=/\.(?:js|cjs|py|ps1|cmd|css|svg|ico|md|html|json|txt|go|mod|yml|png|webp|webm|mp4|gif)$/
 fs.mkdirSync('.work',{recursive:true})
 fs.mkdirSync('dist',{recursive:true})
 const temp=fs.mkdtempSync(path.resolve('.work/source-'))

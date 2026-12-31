@@ -14,10 +14,10 @@ function pose(id,name,n){
 function model(id,key){
   return bind(skin.rig(id,key,atlas[id][key]))
 }
-test('shared painted layers keep their scale, angles and handedness throughout every desktop frame',()=>{
+test('painted layers maintain their proportions and handedness during every desktop frame',()=>{
   const {animator,seconds,rate,clipsFor}=require('../scripts/clips.cjs')
   for(const id of ids)for(const name of clipsFor(id)){
-    const sample=animator(id,name),count=Math.round(rate(name)*seconds(name))
+    const sample=animator(id,name),count=Math.round(rate(name,id)*seconds(name,id))
     const actionName=sample(.5).name
     if(motion.catalog[actionName].owner)continue
     const r=model(id,poses[actionName]||'idle')
@@ -28,10 +28,12 @@ test('shared painted layers keep their scale, angles and handedness throughout e
       assert.equal(Object.keys(transforms).length,r.parts.length+1)
       for(const [label,T] of Object.entries(transforms)){
         const tag=id+'/'+name+' '+label+' at '+i
-        assert(Math.abs(T.a*T.a+T.b*T.b-1)<1e-12,tag+' scale')
+        const areaScale=T.a*T.a+T.b*T.b
+        if(label==='heart')assert(areaScale>=.67**2-1e-12&&areaScale<=1+1e-12,tag+' inflation')
+        else assert(Math.abs(areaScale-1)<1e-12,tag+' scale')
         const [x,y]=loc(120,140,label),[a,b]=loc(180,140,label),[u,v]=loc(120,200,label)
         const area=(a-x)*(v-y)-(b-y)*(u-x)
-        assert(Math.abs(area-3600*.911*horizontal)<1e-8,tag+' shear')
+        assert(Math.abs(area-3600*.911*horizontal*areaScale)<1e-8,tag+' shear')
         assert(Math.abs((a-x)*(u-x)+(b-y)*(v-y))<1e-8,tag+' angle')
       }
     }
@@ -50,7 +52,7 @@ test('the easel stays still as the brush moves, the fingers tap above the laptop
       // The crop is in source coordinates, before the desktop's foot alignment.
       function pixels([u,v,w,h]){
         const xx=Math.round(160+(u-160)*.911),yy=Math.round(304+(v-305)*.911)
-        return c.getImageData(xx,yy,w,h).data
+        return c.getImageData(id==='deepseek'?320-xx-w:xx,yy,w,h).data
       }
       function difference(a,b){
         let sum=0

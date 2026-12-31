@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { Room, ids } = require('../plugins/codex-pet/public/room.js')
+const { Room, cast, ids } = require('../plugins/codex-pet/public/room.js')
 const { reduceHook } = require('../plugins/codex-pet/hooks/relay.cjs')
 function setup(settings) {
   const notices=[]
@@ -136,7 +136,9 @@ test('tool bursts neither republish nor interrupt an animation, asynchronous inp
   event('PermissionRequest')
   event('PermissionRequest')
   now=120000;room.tick()
-  assert.equal(room.snapshot().pets.gpt.action,'ask')
+  assert(cast.gpt.waiting.includes(room.snapshot().pets.gpt.action))
+  assert.equal(room.snapshot().pets.gpt.phase,'ask')
+  assert.match(room.snapshot().pets.gpt.bubble,/输入或确认/)
   event('Stop')
   event('Stop')
   assert.match(room.snapshot().pets.gpt.bubble,/已完成/)

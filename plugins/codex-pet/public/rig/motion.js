@@ -9,11 +9,18 @@ const PetMotion=(()=>{
   const bell=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
   const loop=x=>x-Math.floor(x)
   const blink=(t,at)=>bell(t,at,at+.071,at+.115,at+.224)
-  const {catalog,keysFor,walkSeconds}=typeof module==='undefined'?PetActions:require('./actions.js')
+  const {catalog,keysFor,walkSeconds,filmFor,sourceSeconds,playSeconds,clockRate,clipRate}=
+    typeof module==='undefined'?PetActions:require('./actions.js')
   const {act}=typeof module==='undefined'?PetMovement:require('./movement.js')
   const values=field=>Object.fromEntries(Object.entries(catalog).map(([key,a])=>[key,a[field]]))
   const lengths=values('seconds'),stills=values('still')
   const walkTurn=.96
+  // The desktop, the picker and rendered demos use one grade per pet.
+  const grades=Object.freeze({
+    gpt:'contrast(1.10) saturate(1.22) brightness(1.005)',
+    claude:'contrast(1.09) saturate(1.12) brightness(1.025)',
+    deepseek:'contrast(1.025) saturate(1.045) brightness(1.055)'
+  })
   const models={
     gpt:{neck:169,waist:38,lips:-11,eyes:[-25,24,-29,17],step:0,sock:'#eee5ed',ink:'#654f67'},
     claude:{neck:162,waist:44,lips:-10,eyes:[-28,25,-31,17],step:.31,sock:'#ebd1b9',ink:'#673d30'},
@@ -26,8 +33,8 @@ const PetMotion=(()=>{
     const baseBlink=blink(loop(ambient/5+m.step)*5,1.35)+blink(loop(ambient/5+m.step)*5,4.26)
     // Origin at the underside of the chin. Wrist depth z controls foreshortening.
     const p={
-      reachL:0,reachR:0,held:0,swingL:.018*breath,swingR:.018*sin(life-.6),dx:1.7*sway,dy:0,lean:.016*sway,breath:1.7*sin(life*2),
-      tilt:.039*sin(life-.23),nod:1.6*sin(life*2-.6),turn:.045*sway,
+      reachL:0,reachR:0,held:0,swingL:.018*breath,swingR:.018*sin(life-.6),dx:.48*sway,dy:0,lean:.007*sway,breath:1.03*sin(life*2),
+      tilt:.027*sin(life-.23),nod:1.05*sin(life*2-.6),turn:.035*sway,
       lid:baseBlink,smile:0,mouth:0,gaze:sin(life+.8),look:0,
       hair:.029*sin(life-.65),flare:.011*cos(life*2),skirt:.009*sin(life-.75),
       fin:.1*sin(life*2-.3),tail:.12*cos(life*2-.9),
@@ -66,10 +73,14 @@ const PetMotion=(()=>{
       }
       case 'work':{
         const a=sin(9*r+.3*sin(2*r)),b=cos(12*r)
-        const typing=1-bell(n,.61,.72,.81,.92)
-        p.sit=1;p.nod+=4.5*typing+1.7*sin(6*r);p.turn=-.09+.055*q
-        p.lid=max(p.lid,blink(t,2.27));p.gaze=-2.2+1.6*sin(3*r);p.look=2*typing
-        p.tilt=-.042+.052*sin(r-.65);p.lean=.024*sin(3*r)
+        const pause=id==='claude'?.055:0
+        const typing=bell(n,.015,.095,.375+pause,.445+pause)+bell(n,.59+pause,.655+pause,.89,.98)
+        const reading=bell(n,.413+pause,.49+pause,.57+pause,.655+pause)
+        p.sit=1;p.nod+=5.5*typing+1.3*sin(6*r)-8*reading;p.turn=-.09+.055*q
+        p.lid=max(p.lid,bell(n,.55+pause,.568+pause,.58+pause,.605+pause))
+        p.gaze=-2.2+1.6*sin(3*r)+3.5*reading;p.look=2*typing-2.3*reading
+        p.tilt=-.042+.052*sin(r-.65)+(id==='claude'?.15:-.105)*reading
+        p.lean=.024*sin(3*r)-.035*reading
         p.propX=-6;p.propY=73;p.propR=-.016
         L(-31+5*q,53-typing*(4+4*a),14,-.54)
         R(25+8*sin(2*r),63-typing*(4+4*b),15,.72)
@@ -89,7 +100,7 @@ const PetMotion=(()=>{
         p.tilt=.092*sin(r-.2);p.lean=.035*q;p.nod+=4*bop-2
         p.mouth=.4+.55*bop;p.gaze=1.2*q;p.look=-1.35
         p.lid=max(p.lid,blink(t,1.37))
-        p.tail+=.19*bop;p.twinkle=.77+.22*cos(r*3);p.beat=bop
+        p.tail+=.19*bop;p.twinkle=bell(n,.21,.34,.66,.86);p.beat=bop
         break
       }
       case 'done':{
@@ -275,12 +286,12 @@ const PetMotion=(()=>{
   }
   // Keep one clock per actor. A repeated hook or a text change must not
   // rewind the gesture. A new cue can interrupt a transition at any point.
-  function player(id,initial='idle',start=0){
+  function player(id,initial='idle',start=0,live=false){
     let current=initial, origin=start, from=null, span=0
     // Enter the walk from the front and ease through a change of direction.
     let facing=1,prior=initial==='walk'?0:1,changed=start
     function direction(now){
-      return prior+(facing-prior)*ease((now-changed)/walkTurn)
+      return prior+(facing-prior)*ease((now-changed)*(live?clockRate(id,'walk'):1)/walkTurn)
     }
     function face(sign,now){
       if(sign===facing)return
@@ -291,7 +302,8 @@ const PetMotion=(()=>{
       // An end-of-action snapshot may arrive slightly late. Hold the last
       // position of a one-way path through its handover.
       const repeat=current==='idle'||current==='walk'||current==='sleep'
-      const target=sample(id,current,repeat?age:min(age,lengths[current]-1e-5),now)
+      const elapsed=age*(live?clockRate(id,current):1)
+      const target=sample(id,current,repeat?elapsed:min(elapsed,lengths[current]-1e-5),now)
       if(current==='walk'){
         const d=direction(now)
         for(const k of ['stride','leftLeg','rightLeg','leftToe','rightToe','lean','turn','gaze','tilt','hair','skirt','leftHand','rightHand'])target[k]*=d
@@ -326,6 +338,7 @@ const PetMotion=(()=>{
     }
     return {frame,set,face}
   }
-  return {models,lengths,stills,catalog,keysFor,sample,arm,mix,ease,bell,loop,player,walkTurn,walkSeconds}
+  return {models,grades,lengths,stills,catalog,keysFor,sample,arm,mix,ease,bell,loop,player,walkTurn,walkSeconds,
+    filmFor,sourceSeconds,playSeconds,clockRate,clipRate}
 })()
 if(typeof module!=='undefined') module.exports=PetMotion

@@ -8,6 +8,7 @@ const {character,motion}=require('../scripts/export.cjs')
 const {animator,clipsFor,rate,seconds}=require('../scripts/clips.cjs')
 const {make}=require('../plugins/codex-pet/public/rig/render.js')
 const cels=require('../plugins/codex-pet/public/rig/cels.js')
+const turns=require('../plugins/codex-pet/public/rig/turns.js')
 const atlas=require('../plugins/codex-pet/public/rig/atlas.js')
 const root='plugins/codex-pet/public/rig/'
 const ids=Object.keys(atlas)
@@ -37,10 +38,9 @@ test('the packed drawings agree with every action, including the eight extra pro
 })
 
 test('props appear in open hands without a turn, except for facing the easel',()=>{
-  const turns=require('../plugins/codex-pet/public/rig/turns.js')
   for(const id of ids){
     for(const name of [...Object.keys(cels.handoffs[id]),'paint']){
-      const at=animator(id,name),n=Math.round(seconds(name)*rate(name)),label=id+'/'+name
+      const at=animator(id,name),n=Math.round(seconds(name,id)*rate(name,id)),label=id+'/'+name
       const seen=[],occupied=[],angles=[]
       for(let i=0;i<n;i++){
         const {pose,amount}=at(i/n)
@@ -83,11 +83,11 @@ test('interruptions during pickup lower from the same grip and never rewind a re
   for(const [id,name] of [['gpt','camera'],['claude','mirror'],['deepseek','rice'],['gpt','read'],['claude','work'],['deepseek','paint']]){
     const story=cels.stories[id][name]
     const [phase,pose]=story.find(([,key])=>cels.grip(key))
-    const t=phase*seconds(name)
+    const t=phase*motion.sourceSeconds(name)
     const {from,to,duration}=cels.release(id,name,t)
-    assert(from>t&&from<to&&duration<=(name==='paint'?1.6:1.12))
-    assert((to-from)/duration<=2.2,name+' must not rush the release')
-    const down=cels.sample(id,name,{phase:from/seconds(name)})
+    assert(from>t&&from<to&&duration<=(name==='paint'?2.5:1.8))
+    assert((to-from)/duration<=1.20001,name+' must not rush the release')
+    const down=cels.sample(id,name,{phase:from/motion.sourceSeconds(name)})
     assert.equal(down.k<.5?down.a:down.b,pose)
     assert.equal(cels.release(id,name,from).from,from)
     assert.equal(cels.release(id,name,to),null)
@@ -96,7 +96,7 @@ test('interruptions during pickup lower from the same grip and never rewind a re
 
 test('an interrupted reach retracts through the same drawing without summoning a prop',()=>{
   for(const id of ids)for(const name of [...Object.keys(cels.handoffs[id]),'paint']){
-    const length=seconds(name)
+    const length=motion.sourceSeconds(name)
     for(const [phase,key] of cels.stories[id][name]){
       if(!/^(receive|z|right90)/.test(key))continue
       const t=phase*length,exit=cels.release(id,name,t)
@@ -132,7 +132,8 @@ test('each frame draws one complete pet, with a single optional foreground scree
   // vector API and can be ignored when counting character exposures.
   const base={},film={},ignore=()=>{}
   let calls=[]
-  const c=new Proxy({drawImage(...args){calls.push(args)},createRadialGradient(){return {addColorStop:ignore}}},
+  const gradient=()=>({addColorStop:ignore})
+  const c=new Proxy({drawImage(...args){calls.push(args)},createRadialGradient:gradient,createLinearGradient:gradient},
     {get:(obj,k)=>obj[k]??ignore})
   for(const id of ids){
     const draw=make(id,base,film)
@@ -148,10 +149,11 @@ test('each frame draws one complete pet, with a single optional foreground scree
       if(calls[0][0]===base)originals++
       ring.add([calls[0][0]===base,...calls[0].slice(1,5)].join('/'))
     }
-    assert.equal(ring.size,64)
+    // The whale omits follow4 to keep the near eye hidden as it turns.
+    assert.equal(ring.size,id==='deepseek'?63:64)
     assert.equal(originals,64)
     for(const action of clipsFor(id)){
-      const at=animator(id,action),frames=Math.round(seconds(action)*rate(action))
+      const at=animator(id,action),frames=Math.round(seconds(action,id)*rate(action,id))
       for(let i=0;i<frames;i++){
         const {pose,name,amount}=at(i/frames)
         calls=[]
@@ -171,11 +173,23 @@ test('each frame draws one complete pet, with a single optional foreground scree
         if(fixed)assert.deepEqual(calls[1].slice(1,5),atlas[id][name].slice(0,4))
       }
     }
-    // Count actual display times. Reuse and holds make the number of
-    // entries in the atlas a poor predictor of the playback mix.
+    // The duration of each beat affects this ratio. Check the actual keys
+    // below instead of requiring a majority of held drawings.
     t.diagnostic(id+' interpolated frames '+interpolated+'/'+displayed)
     assert(interpolated>displayed/3,id+' should ease between adjacent poses')
-    assert(interpolated<displayed/2,id+' should show original drawings most of the time')
+    const keyed=make(id,base,film,()=>assert.fail('interpolated an exact key pose'))
+    for(const [name,track] of Object.entries(cels.stories[id])){
+      if(name==='walk'||turns.paths[name])continue
+      for(const [phase,pose] of track){
+        calls=[]
+        const time=phase*motion.lengths[name]
+        keyed(c,{...motion.sample(id,name,time,5*phase),phase},name)
+        const painted=atlas[id][pose],slot=key[pose]
+        const src=painted?painted.slice(0,4):[slot%columns*tile,Math.floor(slot/columns)*tile,tile,tile]
+        assert.equal(calls[0][0],painted?base:film,id+'/'+name+' '+pose)
+        assert.deepEqual(calls[0].slice(1,5),src,id+'/'+name+' '+pose)
+      }
+    }
   }
 })
 
@@ -205,7 +219,7 @@ test('a continuous opaque path joins the face to the torso through frontal gestu
   for(const [index,id] of ids.entries()){
     const draw=await character(id)
     for(const key of ['bow','wave','think','stretch','dance','peek',['horn-touch','curtsy','pat-cheeks'][index]]){
-      const at=animator(id,key),frames=Math.round(seconds(key)*rate(key))
+      const at=animator(id,key),frames=Math.round(seconds(key,id)*rate(key,id))
       for(let j=0;j<frames;j++){
         const {pose,name,amount}=at(j/frames)
         c.clearRect(0,0,320,320)

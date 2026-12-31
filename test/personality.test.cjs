@@ -10,11 +10,12 @@ test('personality gestures exist, chatter matches its animation and wake has its
     assert(profile.trait&&profile.bio)
     for(const action of profile.favorites)assert(Object.hasOwn(idleMs,action))
     assert.deepEqual(Object.keys(profile.focus),Object.keys(progress))
+    assert.equal(profile.waiting[0],profile.ask)
     for(const list of Object.values(profile.focus)){
       assert(list.length>=2)
       assert.equal(new Set(list).size,list.length)
     }
-    for(const action of [...profile.favorites,...Object.values(profile.focus).flat(),profile.ask,profile.done,profile.wake[0],...profile.lines.map(l=>l[0])]){
+    for(const action of [...profile.favorites,...Object.values(profile.focus).flat(),...profile.waiting,profile.done,profile.wake[0],...profile.lines.map(l=>l[0])]){
       assert(Object.hasOwn(catalog,action),id+': '+action)
       assert(!catalog[action].owner||catalog[action].owner===id,id+': '+action)
     }
@@ -38,23 +39,24 @@ test('independent rest, favorite openers, quiet work and distinct request and co
   now=3000;room.tick()
   for(const [i,id] of ids.entries()){
     const {action,restMs}=room.snapshot().pets[id]
-    const {rest,favorites}=cast[id]
+    const {favorites}=cast[id]
     assert(favorites.includes(action))
-    assert(restMs>=rest[0]&&restMs<=rest[1])
+    assert.equal(restMs,0)
     event(i,'think')
     assert.equal(room.snapshot().pets[id].action,cast[id].focus.think[0])
   }
   now+=16000;room.tick()
   for(const [i,id] of ids.entries()){
     const {action,bubble}=room.snapshot().pets[id]
-    assert.equal(action,cast[id].focus.think[1])
+    assert(cast[id].focus.think.includes(action))
+    assert.notEqual(action,cast[id].focus.think[0])
     assert.equal(bubble,'')
     event(i,'ask')
   }
-  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['ask','arms-crossed','scan'])
+  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['ask','arms-crossed','pace'])
   for(const i of ids.keys())event(i,'done')
-  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['done','nod-along','rice'])
+  assert.deepEqual(ids.map(id=>room.snapshot().pets[id].action),['done','nod-along','done'])
   for(const pet of Object.values(room.snapshot().pets))assert.equal(pet.bubble,'本轮已完成')
-  now+=10000;room.tick()
+  now+=10100;room.tick()
   for(const pet of Object.values(room.snapshot().pets))assert.equal(pet.bubble,'')
 })

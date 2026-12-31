@@ -9,7 +9,7 @@ const {setTimeout:delay}=require('node:timers/promises')
 const {create}=require('../plugins/codex-pet/app/server.cjs')
 const {settings}=require('../plugins/codex-pet/app/config.cjs')
 const {frame}=require('../plugins/codex-pet/app/application.cjs')
-const {Room}=require('../plugins/codex-pet/public/room.js')
+const {Room,durationMs,cast}=require('../plugins/codex-pet/public/room.js')
 
 function pipe(){
   const socket=new EventEmitter()
@@ -110,7 +110,11 @@ test('only an available pet greets once per connection and never displaces a req
   assert.match(pets().deepseek.bubble,/Codex/)
   now=3000
   room.setLinked(true)
-  now=5000
+  const until=durationMs('deepseek',cast.deepseek.connected[0])
+  now=until-1
+  room.tick()
+  assert.equal(pets().deepseek.phase,'connected')
+  now=until+1
   room.tick()
   assert(pets().deepseek.asleep)
   assert.equal(pets().deepseek.bubble,'')

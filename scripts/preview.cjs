@@ -9,10 +9,12 @@ const data = (file,mime='image/webp') => 'data:'+mime+';base64,'+fs.readFileSync
 const {createCanvas}=require('@napi-rs/canvas')
 const sharp=require('sharp')
 const {character,motion}=require('./export.cjs')
+const {articulated}=require('./articulated.cjs')
+const artist=id=>id==='deepseek'?character(id):articulated(id)
 // A small sheet keeps an interrupted turn independent of the full atlas
 // and lets both video decoders stay on their current frames.
 async function bearings(id){
-  const draw=await character(id)
+  const draw=await artist(id)
   const side=256,image=createCanvas(side*8,side*10),c=image.getContext('2d')
   for(let i=0;i<80;i++){
     c.save();c.translate((i%8)*side,(i>>3)*side);c.scale(side/320,side/320)
@@ -29,7 +31,7 @@ async function bearings(id){
 // One small sheet per character replaces live canvas renders in the picker.
 // The order follows the action registry, including third-party additions.
 async function thumbnails(id){
-  const draw=await character(id),keys=motion.keysFor(id)
+  const draw=await artist(id),keys=motion.keysFor(id)
   const side=96,cols=6
   const image=createCanvas(cols*side,Math.ceil(keys.length/cols)*side)
   const c=image.getContext('2d')
@@ -45,7 +47,7 @@ async function thumbnails(id){
 function assemble(){
   const files={}
   for(const id of ids){
-    for(const suffix of ['','-thumbs','-film']){
+    for(const suffix of id==='deepseek'?['','-thumbs','-film','-pivots']:['','-thumbs']){
       const file='rig/'+id+suffix+'.webp'
       files[file]=data(file)
     }
@@ -69,5 +71,5 @@ async function build(){
   fs.mkdirSync(path.resolve(__dirname,'../preview'),{recursive:true})
   fs.writeFileSync(path.resolve(__dirname,'../preview/pet.html'),html)
 }
-module.exports={assemble}
+module.exports={assemble,thumbnails}
 if(require.main===module)build().catch(e=>{console.error(e);process.exitCode=1})

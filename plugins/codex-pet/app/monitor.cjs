@@ -8,16 +8,21 @@ function monitor(room,update,options){
   }
   const sources=[]
   const statuses=new Map()
-  const report=key=>(text,connected)=>{
-    statuses.set(key,text)
-    update([...statuses.values()].join(' · '),mode!=='auto'||connected===true)
+  const report=key=>(text,connected,sessions=[],links={})=>{
+    statuses.set(key,{text,connected,sessions,links})
+    const current=[...statuses.values()]
+    const order={waiting:0,active:1,idle:2,unloaded:3}
+    const list=current.flatMap(s=>s.sessions).sort((a,b)=>order[a.state]-order[b.state])
+    update(current.map(s=>s.text).join(' · '),mode==='hooks'||current.some(s=>s.connected),list,
+      {...statuses.get('app')?.links,ssh:!!statuses.get('ssh')?.connected})
   }
   if(mode!=='hooks'){
     sources.push(application(room,report('app'),{...options,localOnly:mode==='observer',requireDesktop:mode==='auto'}))
   }
   if(mode!=='auto'&&host){
     const ssh=mode==='observer'?require('./observer.cjs').observer:require('./follow.cjs').link
-    sources.push(ssh(room,text=>report('ssh')('SSH '+text),options))
+    const remote=report('ssh')
+    sources.push(ssh(room,(text,ready,list)=>remote('SSH '+text,ready,list),options))
   }
   return {
     open(){

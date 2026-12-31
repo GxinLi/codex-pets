@@ -4,7 +4,7 @@ const path=require('node:path')
 const {shortTitle}=require('./titles.cjs')
 
 // Optional support for starting the pets after a local turn has already
-// begun. Never open a new database, scan rollouts or select message items.
+// begun. Only read indexed metadata, never item_json, previews or rollouts.
 function localTurns(home,titles){
   const state=path.join(home,'state_5.sqlite'),history=path.join(home,'thread_history_1.sqlite')
   if(!fs.existsSync(state)||!fs.existsSync(history))return null
@@ -28,6 +28,12 @@ function localTurns(home,titles){
     const hasEnd=turns.prepare('PRAGMA table_info(thread_turns)').all().some(c=>c.name==='completed_at')
     const last=turns.prepare(`SELECT turn_id AS turnId, status, started_at, ${hasEnd?'completed_at':'NULL AS completed_at'} FROM thread_turns
       WHERE thread_id=? ORDER BY rollout_ordinal DESC LIMIT 1`)
+    // New Windows builds can run without a broadcast pipe. The latest
+    // indexed item distinguishes a live command from an abandoned turn.
+    const items=new Set(turns.prepare('PRAGMA table_info(thread_items)').all().map(c=>c.name))
+    const latestItem=['thread_id','turn_id','item_type','created_at_ms','rollout_ordinal'].every(k=>items.has(k))?
+      turns.prepare(`SELECT item_type, created_at_ms FROM thread_items
+        WHERE thread_id=? AND turn_id=? ORDER BY rollout_ordinal DESC LIMIT 1`):null
     const stateVersion=db.prepare('PRAGMA data_version')
     const historyVersion=turns.prepare('PRAGMA data_version')
     let previous,cache=[]
@@ -40,6 +46,10 @@ function localTurns(home,titles){
         for(const thread of recent.all()){
           const turn=last.get(thread.id)
           if(!turn?.turnId)continue
+          if(latestItem&&turn.status==='inProgress'){
+            const item=latestItem.get(thread.id,turn.turnId)
+            if(item)Object.assign(turn,item)
+          }
           if(withNames)thread.name=shortTitle(thread.name)
           rows.push({...thread,...turn})
         }
@@ -49,7 +59,7 @@ function localTurns(home,titles){
       // Abandoned turns can remain inProgress after a crash.
       return cache.filter(turn=>{
         const started=turn.started_at<1e11?turn.started_at*1000:turn.started_at
-        return turn.status!=='inProgress'||started>=now-3600000
+        return turn.status!=='inProgress'||Math.max(started,turn.created_at_ms||0)>=now-3600000
       })
     }
     return {read,close}

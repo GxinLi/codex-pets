@@ -19,7 +19,7 @@ test('each solo has its own motion even with all props, costumes and facial expr
   const support=['yaw','pitch','twist','crouch','jump','leftLeg','rightLeg']
   for(const id of ids){
     const keys=solos(id)
-    assert.equal(keys.filter(k=>!catalog[k].tool).length,31)
+    assert.equal(keys.filter(k=>!catalog[k].tool).length,id==='deepseek'?34:37)
     for(const key of keys){
       const {art,paint,tool,beats}=catalog[key]
       assert(!art&&!paint,key)
@@ -55,7 +55,7 @@ test('each solo has its own motion even with all props, costumes and facial expr
       paths.set(key,path)
     }
   }
-  assert.equal(paths.size,138)
+  assert.equal(paths.size,153)
   assert.deepEqual(held.sort(),[...tools.names].sort())
 })
 

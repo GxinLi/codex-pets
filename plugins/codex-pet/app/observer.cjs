@@ -74,10 +74,14 @@ function rpc(child,disconnected){
 }
 
 const digest=id=>createHash('sha256').update(id).digest('hex').slice(0,16)
+function mainThread(t){
+  return typeof t?.id==='string'&&t.id&&!t.parentThreadId&&!t.attachedToThreadId&&!t.agentNickname&&
+    !t.source?.subAgent&&!t.source?.subagent&&!t.source?.internal&&(!t.threadSource||t.threadSource==='user')
+}
 function tracker(room,titles=true,host='ssh'){
   const session=id=>digest(JSON.stringify([host,id]))
   const last=new Map()
-  let lastScan
+  let lastScan,catalogAt,unloaded=[]
   function accept(thread,turn,now){
     const {id,status,name,updatedAt}=thread
     const active=status?.type==='active'
@@ -104,7 +108,7 @@ function tracker(room,titles=true,host='ssh'){
     }else if(prev?.running&&tid===prev.tid){
       emit('interrupt')
     }
-    last.set(id,{tid,running,kind,updatedAt,checked:now,active})
+    last.set(id,{tid,running,kind,updatedAt,checked:now,active,title:titles?shortTitle(name):''})
   }
   async function scan(call,now=Date.now()){
     const ids=new Set(),seen=new Set()
@@ -124,7 +128,7 @@ function tracker(room,titles=true,host='ssh'){
       const page=await call('thread/list',{includedThreadIds:batch,limit:batch.length,useStateDbOnly:true,modelProviders:[]})
       const check=[]
       for(const t of page.data){
-        if(!batch.includes(t.id)||t.parentThreadId||t.source?.subAgent||t.agentNickname)continue
+        if(!batch.includes(t.id)||!mainThread(t))continue
         seen.add(t.id)
         const prev=last.get(t.id),active=t.status?.type==='active'
         if(prev&&!prev.running&&!active&&!prev.active&&prev.updatedAt===t.updatedAt&&now-prev.checked<10000)continue
@@ -139,20 +143,43 @@ function tracker(room,titles=true,host='ssh'){
         }))
       }
     }
+    let removed=false
     for(const [id,prev] of last){
       if(seen.has(id))continue
       if(prev.running)room.event({phase:'end',sid:session(id),tid:''})
       last.delete(id)
+      removed=true
     }
+    if(removed)catalogAt=undefined
     lastScan=now
     return seen.size
+  }
+  // Desktop unloads idle threads. Show the recent names in the picker,
+  // without loading their history or creating any tasks from that list.
+  async function recent(call,now=Date.now()){
+    if(catalogAt!==undefined&&now-catalogAt<30000)return
+    catalogAt=now
+    try{
+      const page=await call('thread/list',{modelProviders:[],useStateDbOnly:true,limit:20,archived:false})
+      unloaded=page.data.filter(t=>mainThread(t)&&t.status?.type==='notLoaded')
+        .map(t=>({id:digest(t.id),title:titles?shortTitle(t.name):''}))
+    }catch{unloaded=[]} // An older server may only support the loaded list.
   }
   function disconnect(){
     for(const [id,prev] of last)if(prev.running)room.event({phase:'end',sid:session(id),tid:''})
     last.clear()
+    unloaded=[]
+    catalogAt=undefined
     lastScan=undefined
   }
-  return {scan,disconnect}
+  function summary(){
+    const list=[...last.values()].map(s=>({source:'remote',title:s.title,
+      state:s.running?s.kind?'waiting':'active':'idle'}))
+    const loaded=new Set([...last.keys()].map(digest))
+    for(const {id,title} of unloaded)if(!loaded.has(id))list.push({source:'remote',title,state:'unloaded'})
+    return list
+  }
+  return {scan,recent,disconnect,summary}
 }
 
 function observer(room,update,{host,titles=true,start=spawn,interval=1800,retry=3000}={}){
@@ -186,9 +213,12 @@ function observer(room,update,{host,titles=true,start=spawn,interval=1800,retry=
       try{
         const n=await state.scan(current.call)
         if(ticket!==generation)return
+        await state.recent(current.call)
+        if(ticket!==generation)return
         delay=retry
-        const status='只读已连接 · '+n+' 个会话'
-        if(previous!==status){update(status);previous=status}
+        const status='只读已连接 · 已加载 '+n+' 个会话'
+        const list=state.summary(),key=JSON.stringify(list)
+        if(previous!==key){update(status,true,list);previous=key}
         if(ticket===generation)timer=setTimeout(poll,interval)
       }catch{
         hint='无法读取会话，请检查远程 Codex 版本'

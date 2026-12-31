@@ -118,7 +118,7 @@ function waiting(state,id){
 function activity(room,{titles=true,since=Date.now()}={}){
   const shape=schema(titles)
   const sessions=new Map()
-  let lastScan
+  let lastScan,indexed=[]
   function forget(sid){
     if(sessions.get(sid)?.running)room.event({phase:'end',sid,tid:''})
     sessions.delete(sid)
@@ -142,6 +142,7 @@ function activity(room,{titles=true,since=Date.now()}={}){
   }
   function accept(s,id,status,kind,title,recent=false,phase='work'){
     const tid=digest(id)
+    if(titles&&title)s.title=title
     // Once an explicit terminal state was accepted, lagging samples of
     // that turn must not mark the session busy again.
     if(tid===s.tid&&!s.running&&!(recent&&status==='completed'))return
@@ -153,6 +154,7 @@ function activity(room,{titles=true,since=Date.now()}={}){
     else if(s.running&&s.tid===tid)send('interrupt')
     s.tid=tid
     s.running=status==='inProgress'
+    s.waiting=s.running&&!!kind
   }
   function stream(host,id,owner,change){
     const s=session(host,id)
@@ -199,16 +201,30 @@ function activity(room,{titles=true,since=Date.now()}={}){
   }
   function local(rows,follow,now=Date.now(),detached=false){
     const seen=new Set()
+    indexed=[]
     for(const row of rows){
       const started=milliseconds(row.started_at)
       const completed=milliseconds(row.completed_at)||(row.status==='completed'?started:0)
       // A database left behind by a closed app is not evidence of a live
       // session. While waiting for IPC, only track activity since startup.
-      if(detached&&(completed||started)<=since)continue
+      // Allow an already-running local turn only with fresh activity on
+      // this very turn. Keep it through quiet stretches until it ends.
+      const active=row.status==='inProgress'
+      const recentItem=active&&row.created_at_ms>=since-30000&&row.created_at_ms<=now+1000
+      if(detached&&(completed||started)<=since&&!recentItem){
+        const sid=digest(row.id),prior=sessions.get(sid)
+        // Older indexes have no completed_at. Finish a turn we observed
+        // running even when it began before the monitor was launched.
+        if(!prior?.db||prior.tid!==digest(row.turnId)){
+          if(!active)indexed.push({sid,title:titles?shortTitle(row.name):''})
+          continue
+        }
+      }
       const s=session('local',row.id)
       seen.add(s.sid)
-      const signature=row.turnId+'/'+row.status
-      if(row.status==='inProgress')follow('local',row.id)
+      const signature=row.turnId+'/'+row.status+'/'+(active?row.created_at_ms||0:0)
+      if(titles&&row.name&&!s.state)s.title=shortTitle(row.name)
+      if(active)follow('local',row.id)
       if(s.db===signature)continue
       const initial=!s.db
       s.db=signature
@@ -225,7 +241,7 @@ function activity(room,{titles=true,since=Date.now()}={}){
         if(streamId)s.superseded=digest(streamId)
       }
       if(row.status==='inProgress'&&s.state&&s.running)continue
-      accept(s,row.turnId,row.status,'',titles?shortTitle(row.name):'',recent)
+      accept(s,row.turnId,row.status,'',titles?shortTitle(row.name):'',recent,phases.get(row.item_type)||'work')
     }
     for(const s of sessions.values())if(s.db&&!s.state&&!seen.has(s.sid))forget(s.sid)
     lastScan=now
@@ -234,11 +250,20 @@ function activity(room,{titles=true,since=Date.now()}={}){
     // A fresh connection must first establish a baseline, even if it
     // comes back within the normal two-second index polling interval.
     since=Date.now()
-    if(includingLocal)lastScan=undefined
+    if(includingLocal){lastScan=undefined;indexed=[]}
     for(const s of sessions.values()){
       if(includingLocal||s.owner||s.state)forget(s.sid)
     }
   }
-  return {stream,local,disconnect,archive(host,id){forget(session(host,id).sid)}}
+  // Only send short, optional display names and activity flags to the room.
+  // A session key, host, tool or thread identifier must never cross this boundary.
+  function summary(){
+    const list=[...sessions.values()].filter(s=>s.tid).map(s=>({
+      source:s.local?'local':'remote',title:s.title||'',state:s.waiting?'waiting':s.running?'active':'idle'
+    }))
+    for(const {sid,title} of indexed)if(!sessions.has(sid))list.push({source:'local',title,state:'idle'})
+    return list
+  }
+  return {stream,local,summary,disconnect,archive(host,id){forget(session(host,id).sid)}}
 }
 module.exports={activity}

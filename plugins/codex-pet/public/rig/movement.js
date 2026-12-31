@@ -7,6 +7,21 @@ const PetMovement=(()=>{
   const {sin,cos,PI,min,max}=Math
   const gestures=typeof module==='undefined'?PetGestures:require('./gestures.js')
   const paths={
+    kite:[[12,14,8,6,'focus'],[24,23,-5,0,'curious'],[40,31,-11,-3,'bright'],[55,24,-8,1,'grin'],[65,15,7,9,'eyes'],[76,30,-9,-3,'laugh'],[90,8,6,4,'beam']],
+    lantern:[[13,-6,8,9,'eyes'],[27,1,4,4,'blush'],[41,17,3,1,'bright'],[55,24,-6,-3,'call'],[68,27,-11,-2,'smile'],[83,2,4,3,'eyes']],
+    rainbow:[[14,18,-2,0,'curious'],[27,28,-10,-2,'bright'],[39,3,-12,0,'call'],[53,-24,-7,2,'grin'],[65,-16,-4,1,'laugh'],[78,0,5,5,'eyes'],[89,5,2,2,'smile']],
+    camellia:[[12,2,8,6,'focus'],[28,-10,10,8,'eyes'],[41,-21,5,0,'curious'],[56,-24,2,1,'smile'],[72,-32,-7,0,'arch'],[83,-4,7,3,'eyes']],
+    pendulum:[[12,10,5,3,'focus'],[24,28,7,0,'arch'],[39,16,8,2,'stern'],[51,27,7,2,'focus'],[61,16,9,2,'arch'],[76,6,12,7,'eyes'],[87,0,-1,0,'smirk']],
+    'paper-crane':[[14,4,10,7,'focus'],[27,-12,7,2,'eyes'],[41,-27,1,1,'curious'],[53,-30,-8,0,'smile'],[66,-9,-12,-2,'arch'],[77,24,-8,1,'smile'],[91,0,5,6,'eyes']],
+    'catch-comet':[[14,-28,-9,0,'curious'],[24,-18,8,14,'eyes'],[32,-8,-8,0,'call'],[40,2,10,16,'shock'],[53,0,9,2,'blush'],[68,18,-9,0,'laugh'],[82,30,-6,0,'beam']],
+    'star-map':[[14,-14,3,2,'focus'],[26,-28,-7,0,'bright'],[41,0,-11,-4,'grin'],[54,25,-8,1,'wink'],[68,17,-3,2,'bright'],[83,0,6,8,'beam']],
+    'cloud-spin':[[12,-11,8,12,'eyes'],[26,-28,-5,0,'grin'],[52,4,-9,-3,'laugh'],[70,28,-5,0,'bright'],[82,6,10,11,'eyes'],[91,0,-2,0,'wink']],
+    'leaf-waltz':[[15,23,-8,0,'arch'],[29,30,-4,1,'smile'],[48,0,4,6,'eyes'],[66,-27,2,1,'smirk'],[77,-18,11,10,'focus'],[88,0,3,1,'beam']],
+    'moon-phase':[[14,-19,-8,1,'arch'],[29,-13,-10,0,'focus'],[43,4,4,4,'stern'],[59,27,-6,-2,'curious'],[72,12,-8,-1,'smile'],[85,0,8,6,'eyes']],
+    moth:[[12,-8,3,2,'calm'],[24,-28,-8,0,'curious'],[39,-33,0,4,'focus'],[54,-27,5,1,'smile'],[66,-19,8,6,'eyes'],[81,19,-10,0,'arch']],
+    juggle:[[13,2,8,6,'focus'],[25,-21,-9,0,'shock'],[36,23,-7,3,'grin'],[48,-23,-8,0,'bright'],[61,24,-6,4,'call'],[73,0,-10,0,'laugh'],[87,0,8,13,'beam']],
+    filing:[[13,-17,7,3,'focus'],[27,21,9,7,'curious'],[39,0,6,2,'squint'],[51,-17,10,8,'pout'],[62,15,-4,0,'shock'],[76,1,9,13,'eyes'],[86,0,-2,0,'grin']],
+    pace:[[12,-17,1,2,'daze'],[23,-32,-6,0,'arch'],[36,-17,8,7,'pout'],[48,12,2,2,'curious'],[61,34,-5,0,'shock'],[74,19,8,9,'focus'],[86,0,0,0,'smile']],
     // White dragon. Lead the invitation with the eyes, wait for an answer,
     // then play to the audience. The claps, punches and jumps land separately.
     'come-look':[[15,31,-3,2,'curious'],[31,32,-5,-3,'call'],[48,0,2,6,'wink'],[67,25,1,0,'grin'],[82,0,-4,0,'bright']],
@@ -205,6 +220,7 @@ const PetMovement=(()=>{
   // Start, end and apex of each jump. The feet and coat follow the same
   // flight, with a second, smaller response just after the heels land.
   const jumps={
+    'catch-comet':[[.25,.391,27],[.62,.705,11]],
     bravo:[[.32,.405,13],[.544,.634,16]],'ready-go':[[.427,.52,22],[.70,.81,25]],
     'high-five':[[.452,.547,25]],'cheer-up':[[.695,.796,26]],aha:[[.58,.69,28]],
     'wing-warm':[[.435,.55,22],[.705,.82,27]],maraca:[[.686,.79,22]],
@@ -214,6 +230,7 @@ const PetMovement=(()=>{
   // A free foot steps out, stays planted for the reach and returns only
   // after the body has shifted its weight back.
   const steps={
+    'leaf-waltz':[-1,.55,.75,11],moth:[-1,.21,.68,9],pace:[1,.40,.67,14],
     'come-look':[1,.14,.72,12], 'high-five':[1,.29,.79,10], 'ask-away':[-1,.19,.73,10],
     'fold-plane':[1,.60,.83,13], 'point-out':[1,.27,.64,10], 'shake-drops':[-1,.18,.57,11],
     'air-piano':[-1,.16,.47,8], 'tiny-stage':[1,.26,.71,10], ukulele:[1,.24,.72,10],

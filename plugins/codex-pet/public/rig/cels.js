@@ -39,6 +39,12 @@ const PetCels=(()=>{
   }
   const personal={
     gpt:{
+      kite:'13 raise 23 hello 35 waveOut 49 waveOut 59 hello 68 waveOut 73 waveOut 82 hello 91 raise',
+      lantern:'12 folded 23 heart 34 prayer 44 palms 54 open 63 open 71 palms 81 heart 91 folded',
+      rainbow:'10 raise 21 hello 30 idea 41 palms 51 open 64 open 73 palms 82 heart 91 folded',
+      'catch-comet':'11 raise 21 dip 31 leap 38 open 43 palms 49 clapped 55 heart 61 palms 68 open 78 palms 87 heart 93 folded',
+      'star-map':'10 lip 18 cheek 25 lip 34 idea 42 hello 50 waveOut 58 hello 67 idea 76 palms 84 heart 92 folded',
+      'cloud-spin':'8 dip 15 idle 75 idle 83 open 91 heart',
       special:'10 play2 19 play3 26 play2 34 play3 41 play2 50 play3 57 play2 64 play3 73 play2 84 play4 90 play2',
       'come-look':'9 raise 15 hello 21 waveOut 30 hello 40 p1 51 palms 59 p1 68 palms 76 p1 84 hello 92 raise',
       bravo:'12 palms 18 clapped 25 palms 31 clapped 40 palms 48 clapped 53 palms 59 clapped 68 palms 74 clapped 83 heart 92 folded',
@@ -72,6 +78,12 @@ const PetCels=(()=>{
       'air-piano':'11 p13 20 p12 26 p13 34 palms 40 p13 49 p12 56 p13 66 palms 73 p13 79 p15 85 p13 93 folded'
     },
     claude:{
+      camellia:'11 folded 22 clapped 33 palms 43 idea 57 idea 67 palms 76 heart 85 folded 92 bow',
+      pendulum:'12 raise 21 hello 30 waveOut 39 hello 49 hello 58 waveOut 64 waveOut 72 hello 80 raise 87 idea 93 lip',
+      'paper-crane':'12 folded 22 heart 30 prayer 39 palms 49 open 58 step 66 balanceR 73 step 83 heart 91 folded',
+      'leaf-waltz':'9 raise 15 idle 68 idle 76 folded 84 bow 92 folded',
+      'moon-phase':'11 cross 22 lip 31 cheek 42 lip 54 idea 67 palms 76 prayer 85 heart 92 folded',
+      moth:'10 raise 21 hello 32 waveOut 43 hello 53 waveOut 62 waveOut 72 hello 81 raise 87 idea 93 raise',
       special:'11 ready 21 play2 29 play3 39 play2 48 play3 58 play2 64 play3 71 play2 78 play3 87 play4',
       listen:'9 p13 16 idle 54 idle 65 p13 73 p10 82 p13 92 p5',
       counterexample:'12 cross 25 p1 36 cross 47 p3 54 p2 66 p1 78 cross 89 p5',
@@ -106,6 +118,9 @@ const PetCels=(()=>{
       'doze-head':'10 p16 24 tired 38 nap 50 tired 63 nap 75 p16 87 p5'
     },
     deepseek:{
+      juggle:'9 palms 16 open 25 balanceL 32 open 41 balanceR 48 open 57 balanceL 64 open 73 balanceR 80 open 87 palms 93 clapped 96 folded',
+      filing:'10 folded 18 heart 26 palms 34 clapped 42 palms 51 heart 58 palms 66 clapped 73 palms 80 heart 89 folded',
+      pace:'10 step 19 balanceL 28 step 39 clapped 47 step 58 balanceR 68 step 77 open 87 palms',
       special:'11 ready 24 play2 34 play3 42 ready 54 play2 63 play3 71 play2 79 play3 87 play4',
       'smell-rice':'8 p1 16 idle 46 idle 56 p1 65 p3 74 p1 83 p3 91 folded',
       'cheek-grain':'11 p2 22 x9 32 x10 42 x9 51 x10 62 x9 73 p2 83 cheeks 90 folded',
@@ -317,7 +332,7 @@ const PetCels=(()=>{
     const remaining=to*length-from
     // Short exits play at their authored tempo. Compress the long seated
     // exits gently enough that the laptop can close before the hands drop.
-    const duration=min(name==='paint'?1.6:1.12,remaining,.52+remaining*.28)
+    const duration=max(remaining/1.2,min(remaining/motion.clockRate(id,name),.72+remaining*.32))
     return remaining>.04?{from,to:to*length,duration}:null
   }
   const pair=(a,b)=>a<b?[a,b]:[b,a]
@@ -328,7 +343,7 @@ const PetCels=(()=>{
       const [l,r]=pair(a,b),key=l+'~'+r
       map.set(key,[l,r,max(count,map.get(key)?.[2]||0)])
     }
-    for(const [a,b,count] of turns.pairs())add(a,b,count)
+    for(const [a,b,count] of turns.pairs(id))add(a,b,count)
     add('idle','shut',3)
     for(const [name,story] of Object.entries(stories[id])){
       for(let j=1;j<story.length;j++){
@@ -358,7 +373,7 @@ const PetCels=(()=>{
     let f=(n-t)/(u-t)
     if(t===0)f=(f-.16)/.84
     else if(u===1)f/=.84
-    else f=.5+(f-.5)*max(1,duration/.52)
+    else f=.5+(f-.5)*max(1,duration/.88)
     f=min(1,max(0,f))
     return {a,b,k:f+(ease(f)-f)*min(.7,duration)}
   }

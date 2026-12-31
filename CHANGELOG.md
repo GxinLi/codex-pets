@@ -2,6 +2,9 @@
 
 ## 未发布 · Unreleased
 
+- 双视频播放器移植自 dsh-pet，大肥鱼的 31 段原片沿用 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 原速，其他画面按写代码时的深蓝色调校准。白龙和橘子各新增 6 个专属动作。支持拖动甩抛、碰撞和回弹。
+- 控制面板区分本机和 SSH 会话，显示运行、待处理、空闲和未加载状态。源码版可用 `npm run check:codex` 检查连接。
+
 - 调慢三只宠物的招手、工作、走路和专属动作，在相邻姿势间增加全身过渡画。工作阶段快速变化时，宠物有时间完成当前手势。
 - 手动启动也会等待 Windows 上的 Codex，连接后由一只空闲宠物用蓝色气泡庆祝。加强了短任务、断线重连和本机索引较晚就绪时的完成提醒。
 - Slower gestures, longer strides and more full-body in-between frames smooth out all three pets’ movements. Brief changes in task activity no longer interrupt a gesture immediately.

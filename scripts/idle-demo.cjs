@@ -15,7 +15,7 @@ async function main(){
   const cuts=plan.map((list,j)=>{
     let start=[0,.8,1.6][j]
     return list.map((key,i)=>{
-      const length=seconds(key)
+      const length=seconds(key,ids[j])
       const cut={at:animator(ids[j],key),start,length}
       start+=length+[4,4.6,4.3][(i+j)%3]
       return cut

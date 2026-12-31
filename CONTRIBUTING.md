@@ -35,7 +35,7 @@ To work without a desktop window, use `npm.cmd run web`. The checkout keeps its 
 | Path | Purpose |
 | --- | --- |
 | `plugins/codex-pet/app/` | Electron windows, loopback server, Desktop IPC, local turn indexes and optional SSH and hooks |
-| `plugins/codex-pet/public/` | Local control panel, animation registry, renderer, atlases and 246 desktop clips |
+| `plugins/codex-pet/public/` | Local control panel, animation registry, renderer, atlases and 270 desktop clips |
 | `plugins/codex-pet/hooks/` | Optional local Codex event relay |
 | `windows/link/` | Per-user Codex process watcher and login shortcut |
 | `windows/install/` | Windows installer, including tests for safe extraction into a new directory |
@@ -57,7 +57,9 @@ Prebuilt transparent VP9 clips and atlases are committed so a fresh clone can pl
 | `npm run preview:motion` | Review the desktop clips together in `preview/turns.mp4` or step through them in `preview/turns.html` |
 | `npm run build:cels` | Refresh the whole-body atlases after changing drawings or exposure timing. See the [local model setup](docs/art.md#重新计算过渡画面) |
 | `npm run build:action -- read` | Rebuild one action for every pet and refresh the offline preview |
-| `npm run build:clips` | All 246 desktop videos, including leftward walks and sleep loops |
+| `npm run build:clips` | Refresh the 270 desktop clips, preserving the 31 [original WebMs](ASSETS.md) unless `DSH_WEBM_DIR` points to the original v0.4.1 WebM directory |
+| `npm run preview:highlights` | Render `preview/highlights.mp4` and the DeepSeek color comparison from the bundled clips |
+| `npm run check:codex` | Probe configured read-only connections and print counts without titles |
 | `npm run verify:clips` | Decode the videos, check frame counts, transparency, edges and duplicate frames |
 | `npm run export` and `npm run verify:art` | Generate and check independent 320px WebP and WebM animations |
 | `npm run build:art` | Rebuild the entire art pipeline from source drawings |

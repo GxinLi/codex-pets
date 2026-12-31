@@ -190,6 +190,37 @@ test('a local turn started during pipe discovery can finish without a completion
   assert.deepEqual(room.recent.map(r=>[r.phase,r.source]),[['done','local']])
 })
 
+test('without IPC, a fresh item can recover an older live turn, never a stale one',()=>{
+  let clock=1000000
+  const room=new Room({},()=>{},()=>clock),state=activity(room,{since:clock})
+  const active={id:'live',turnId:'turn',status:'inProgress',started_at:840,
+    item_type:'commandExecution',created_at_ms:999500,name:'请帮我测试动画'}
+  const stale={...active,id:'stale',created_at_ms:880000}
+  const old={...stale,id:'old',status:'completed',name:'历史'}
+  const scan=now=>{
+    clock=now
+    state.local([active,stale,old],()=>{},now,true)
+    room.tick()
+  }
+  scan(1000100)
+  assert.equal(room.snapshot().running,1)
+  assert.equal(room.snapshot().pets.gpt.phase,'run')
+  assert.deepEqual(state.summary(),[{source:'local',title:'测试动画',state:'active'},
+    {source:'local',title:'历史',state:'idle'}])
+  active.item_type='fileChange'
+  active.created_at_ms=1001500
+  scan(1001600)
+  scan(1005500)
+  assert.equal(room.snapshot().pets.gpt.phase,'edit')
+  active.status='completed'
+  scan(1006200)
+  scan(1007900)
+  assert.equal(room.snapshot().running,0)
+  assert.deepEqual(room.recent.map(r=>r.phase),['done'])
+  state.disconnect(true)
+  assert.deepEqual(state.summary(),[])
+})
+
 test('a late local index covers startup and failed pipe attempts without waking stale tasks',async t=>{
   let DatabaseSync
   try{({DatabaseSync}=require('node:sqlite'))}catch{return t.skip('SQLite unavailable')}
@@ -299,7 +330,9 @@ test('local read-only metadata selects desktop main threads and never overrides 
   let DatabaseSync
   try{({DatabaseSync}=require('node:sqlite'))}catch{return t.skip('SQLite unavailable')}
   const home=fs.mkdtempSync(path.join(os.tmpdir(),'pet-'))
-  t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+  // Windows cannot remove the directory while either SQLite handle is open.
+  let history,source
+  t.after(()=>{source?.close();history?.close();fs.rmSync(home,{recursive:true,force:true})})
   assert.equal(localTurns(home,true),null)
   assert.deepEqual(fs.readdirSync(home),[])
   const db=new DatabaseSync(path.join(home,'state_5.sqlite'))
@@ -308,17 +341,20 @@ test('local read-only metadata selects desktop main threads and never overrides 
     ('cli','other',0,null,'user','codex_cli_rs',2), ('sub','other',0,null,'guardian_review','Codex Desktop',1),
     ('old','other',1,null,'user','Codex Desktop',0), ('stale','other',0,null,'user','Codex Desktop',0);`)
   db.close()
-  const history=new DatabaseSync(path.join(home,'thread_history_1.sqlite'))
-  history.exec(`CREATE TABLE thread_turns(thread_id,turn_id,status,started_at,rollout_ordinal);
+  history=new DatabaseSync(path.join(home,'thread_history_1.sqlite'))
+  history.exec(`CREATE TABLE thread_items(thread_id,turn_id,item_type,created_at_ms,rollout_ordinal,item_json);
+    INSERT INTO thread_items VALUES ('thread','turn','fileChange',8001200,3,'PRIVATE'),
+    ('thread','old','agentMessage',8001500,4,'PRIVATE'),('thread','turn','plan',8001100,2,'PRIVATE');
+    CREATE TABLE thread_turns(thread_id,turn_id,status,started_at,rollout_ordinal);
     INSERT INTO thread_turns VALUES ('thread','old','completed',900,0),
     ('thread','turn','inProgress',8000,1),('sub','t','inProgress',8000,1),
     ('cli','t','inProgress',8000,1),('old','t','inProgress',8000,1),('stale','t','inProgress',1,1);`)
-  const source=localTurns(home,false)
-  t.after(()=>{source.close();history.close()})
+  source=localTurns(home,false)
   const room=new Room()
   const state=activity(room)
   const scan=()=>state.local(source.read(8100000),()=>{})
-  assert.deepEqual(source.read(8100000),[{id:'thread',turnId:'turn',status:'inProgress',started_at:8000,completed_at:null}])
+  assert.deepEqual(source.read(8100000),[{id:'thread',turnId:'turn',status:'inProgress',started_at:8000,
+    completed_at:null,item_type:'fileChange',created_at_ms:8001200}])
   scan()
   assert.equal(room.snapshot().running,1)
   send(state,'local',snapshot('turn','inProgress',['waitingOnApproval']))
@@ -363,7 +399,7 @@ test('item metadata drives motion without reading content or retaining command t
   const room=new Room({},()=>{},()=>now),state=activity(room,{titles:false})
   const push=data=>send(state,'local',data)
   const check=phase=>{
-    now+=2500;room.tick()
+    now+=5300;room.tick()
     const {pets}=room.snapshot()
     assert.equal(pets.gpt.phase,phase)
     assert(!pets.gpt.bubble)

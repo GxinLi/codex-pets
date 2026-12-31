@@ -22,6 +22,7 @@ coverage/
 *.zip
 *.test
 *.part.webm
+*.webm.*.part
 *.part.webp
 *.tsbuildinfo
 
@@ -36,6 +37,7 @@ coverage/
 !/preview/trio.gif
 !/preview/panel.png
 !/preview/bubbles.png
+!/preview/review.html
 
 # Editors and OS
 .vscode/

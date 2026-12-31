@@ -5,7 +5,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {ids,actions,keysFor,walkSpeed}=require('../plugins/codex-pet/public/room.js')
 const atlas=require('../plugins/codex-pet/public/rig/atlas.js')
-const {sample,models,player,lengths}=require('../plugins/codex-pet/public/rig/motion.js')
+const {sample,models,player,lengths,clockRate,playSeconds}=require('../plugins/codex-pet/public/rig/motion.js')
 const pub=path.resolve(__dirname,'../plugins/codex-pet/public')
 const keys=Object.keys(actions)
 
@@ -89,7 +89,7 @@ test('feet alternate and remain stationary relative to the moving floor during s
       const p=sample(id,'walk',t)
       const foot=i<30?'left':'right'
       assert.equal(p[foot+'Lift'],0)
-      const stance=t-(i<30?0:lengths.walk/2)
+      const stance=(t-(i<30?0:lengths.walk/2))/clockRate(id,'walk')
       assert(Math.abs(p[foot+'Leg']+walkSpeed/.91*stance-22)<1e-8)
     }
   }
@@ -97,20 +97,18 @@ test('feet alternate and remain stationary relative to the moving floor during s
 
 test('live panel, offline HTML and transparent windows all load the same renderer',()=>{
   const offline=require('../scripts/preview.cjs').assemble()
-  for(const name of ['sequence','dragon','orange','whale','actions','atlas','gestures','movement','motion','turns','cels','render','stage']){
+  for(const name of ['sequence','dragon','orange','whale','actions','atlas','gestures','movement','motion','turns','cels','palette','render','stage',
+    'skin','portrait','puppet','costume','props','traces','contacts','articulated']){
     const script='rig/'+name+'.js'
     for(const page of ['index.html','pet.html']){
       assert(fs.readFileSync(path.join(pub,page),'utf8').includes('src="'+script+'"'))
     }
     assert(offline.includes(fs.readFileSync(path.join(pub,script),'utf8')))
   }
-  for(const name of ['skin','portrait','puppet','costume','props','traces']){
-    for(const page of ['index.html','pet.html']){
-      assert(!fs.readFileSync(path.join(pub,page),'utf8').includes('src="rig/'+name+'.js"'))
-    }
+  for(const id of ids){
+    assert(offline.includes(fs.readFileSync(path.join(pub,'rig',id+'.webp')).toString('base64')))
+    assert.equal(offline.includes('rig/'+id+'-film.webp'),id==='deepseek')
   }
-  for(const id of ids)for(const suffix of ['','-film'])
-    assert(offline.includes(fs.readFileSync(path.join(pub,'rig',id+suffix+'.webp')).toString('base64')))
 })
 
 test('turning around blends the gait and the gaze without a jump',()=>{
@@ -191,7 +189,7 @@ test('task gestures settle once and repeated snapshots keep the bubble without r
     await new Promise(resolve=>setImmediate(resolve))
     clock.now+=600;context.frame(clock.now)
     assert.equal(context.key,name)
-    clock.now+=lengths[name]*1000;context.frame(clock.now)
+    clock.now+=playSeconds('gpt',name)*1000;context.frame(clock.now)
     assert.equal(context.key,'idle')
     stage.play(canvas,'gpt',name)
     clock.now+=600;context.frame(clock.now)

@@ -1,7 +1,7 @@
 'use strict'
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {Room,ids,cast,catalog,groupsFor,keysFor}=require('../plugins/codex-pet/public/room.js')
+const {Room,ids,cast,catalog,durationMs,groupsFor,keysFor}=require('../plugins/codex-pet/public/room.js')
 
 function fixture(settings={}){
   let now=0,updates=0
@@ -20,7 +20,7 @@ test('six populated personal categories plus four shared ones per character',()=
     const groups=groupsFor(id)
     assert.equal(Object.keys(groups).length,10)
     const personal=keysFor(id).filter(key=>!common.includes(key))
-    assert.equal(personal.length,46)
+    assert.equal(personal.length,id==='deepseek'?49:52)
     assert(personal.every(key=>catalog[key].owner===id&&!groupsFor('all')[catalog[key].group]))
     assert.deepEqual(new Set(keysFor(id).map(key=>catalog[key].group)),new Set(Object.keys(groups)))
   }
@@ -33,7 +33,7 @@ test('no live turns means sustained sleep, even with saved roaming and chatter p
   assert(ids.every(id=>pet(id).asleep&&!pet(id).manualSleep&&pet(id).action==='sleep'))
   room.command({type:'play',id:'deepseek',value:'rice'})
   assert.equal(pet('deepseek').action,'rice')
-  advance(catalog.rice.seconds*1000)
+  advance(durationMs('deepseek','rice'))
   assert(ids.every(id=>pet(id).asleep))
   room.command({type:'autoSleep',value:false})
   advance(15000)
@@ -55,12 +55,12 @@ test('tool bursts coalesce, distinct gestures rotate, approval preempts and resu
   advance(1000)
   assert.equal(pet().phase,'think')
   event(0,'run')
-  advance(499)
+  advance(3199)
   assert.equal(pet().phase,'think')
   advance(1)
   assert.equal(pet().phase,'run')
   const first=pet().action
-  advance(catalog[first].seconds*1000)
+  advance(durationMs('gpt',first))
   assert.equal(pet().phase,'run')
   assert.notEqual(pet().action,first)
   assert.deepEqual(room.recent,[])
@@ -77,7 +77,7 @@ test('tool bursts coalesce, distinct gestures rotate, approval preempts and resu
   assert(!pet().bubble)
   event(0,'done')
   assert.equal(pet().action,cast.gpt.done)
-  advance(catalog.done.seconds*1000)
+  advance(durationMs('gpt','done'))
   assert.equal(pet().action,'sleep')
   assert.equal(pet().bubble,'本轮已完成')
   advance(10000)
@@ -92,7 +92,7 @@ test('concurrent turns share the load and rotate on overflow, with no fake succe
   for(const [i,phase] of ['edit','run','think','compact'].entries())event(i,phase)
   assert.deepEqual(ids.map(id=>pet(id).count),[2,1,1])
   assert.deepEqual(ids.map(id=>pet(id).phase),['edit','run','think'])
-  advance(catalog[pet().action].seconds*1000)
+  advance(durationMs('gpt',pet().action))
   assert.equal(pet().phase,'compact')
   event(3,'end')
   assert.equal(pet().phase,'edit')

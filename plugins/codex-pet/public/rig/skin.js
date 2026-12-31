@@ -2,6 +2,8 @@
 // Pose geometry and rigid artwork layers, shared by the encoder and offline preview.
 const PetSkin=(()=>{
   const {min,max,sin,cos,floor}=Math
+  const seatedKeys=new Set(['read','work','tea','ramen','bake','kitten','garden','sleep','paint'])
+  const livelyKeys=new Set(['dance','jump','kick','clap','puddle'])
   function smooth(x){
     if(x<=0)return 0
     if(x>=1)return 1
@@ -37,7 +39,8 @@ const PetSkin=(()=>{
     paint:[[171,145,171,145],[175,136,175,136],[172,160,172,160]]
   }
   // A moving part is one intact painted island. In character space the
-  // only allowed operation is a rotation about a pivot plus a translation.
+  // normal operations are rotation about a pivot and translation. The
+  // inflatable balloon changes size about its knot.
   // The desktop scale (and walk reflection) are applied once to the scene.
   function pivot(x,y,dx=0,dy=0,angle=0){
     const a=cos(angle),b=sin(angle)
@@ -58,14 +61,13 @@ const PetSkin=(()=>{
   function body(r,p,name){
     const t=2*Math.PI*p.phase
     const {key,floor}=r
-    const seated=['read','work','tea','ramen','bake','kitten','garden','sleep','paint'].includes(key)
-    const lively=['dance','jump','kick','clap','puddle'].includes(key)
+    const seated=seatedKeys.has(key),lively=livelyKeys.has(key)
     // Lift off at the feet. Never squeeze the face or stretch the torso
     // to match a different drawing during a handover.
     let angle=p.lean*(seated?.49:.58)+p.tilt*(seated?.25:.38)+p.turn*.05
     let x=p.dx*(seated?.31:lively?.46:.48)
-    let y=(seated?.53:.67)*p.breath+.31*p.nod
-    let cx=160,cy=seated?255:285
+    let y=seated?0:.67*p.breath+.31*p.nod
+    let cx=160,cy=seated?floor:285
     if(key==='swing')return pivot(160,22,0,-4-4*sin(2*t)**2,-.146*sin(2*t))
     if(key==='walk'){
       x=1.5*sin(t);y=p.dy*.8
@@ -88,20 +90,19 @@ const PetSkin=(()=>{
       if(key==='kick')angle=.105*sin(t-.3)+.032*sin(3*t)
       y+=min(0,p.dy)*2
     }else if(key==='sleep'){
-      angle=.032*sin(t-.46);cy=265
+      angle=.032*sin(t-.46)
     }else if(key==='work'){
-      cx=137;cy=226;angle=.057*sin(t+.7)+.013*sin(3*t)
-      y+=2.1*cos(3*t)-4*(1-p.beat)
+      cx=155;angle=.40*p.tilt+.16*p.lean+.006*sin(3*t)
     }else if(key==='paint'){
-      cx=141;cy=245;angle+=.022*sin(2*t)
+      cx=141;angle+=.022*sin(2*t)
     }else if(key==='garden'){
-      cx=157;cy=250;angle+=.048*p.sit
+      cx=157;angle+=.048*p.sit
     }else if(key==='read'){
-      y+=2.5*p.beat+1.8*cos(2*t);angle+=.043*sin(2*t-.46)
+      angle+=.043*sin(2*t-.46)
     }else if(key==='tea'){
-      y+=3.5*p.straw;angle+=.05*sin(t-.6)
+      angle+=.05*sin(t-.6)
     }else if(key==='ramen'){
-      y+=4.2*p.beat;angle+=.056*sin(t+.5)
+      angle+=.056*sin(t+.5)
     }else if(key==='balloon'){
       y+=1.58*p.dy;angle+=.052*sin(t)
     }else if(key==='special'){
@@ -116,6 +117,11 @@ const PetSkin=(()=>{
       if(name==='fireflies'||name==='snow')angle+=.05*cos(2*t)
       y+=p.dy*.62
     }
+    if(seated){
+      // The seated pose pivots over the hem. A glance moves the upper
+      // body while the hem and the bottom of both shoes keep their height.
+      angle*=key==='work'?1:.75
+    }
     return pivot(cx,cy,x,y,angle)
   }
   // Rigid transforms for each cutout. Project attachment points through
@@ -124,8 +130,14 @@ const PetSkin=(()=>{
     const base=body(r,p,name)
     const transforms={body:base}
     for(const piece of r.parts){
-      const [x,y,angle]=piece.motion(p,2*Math.PI*p.phase,name)
+      const [x,y,angle,scale=1]=piece.motion(p,2*Math.PI*p.phase,name)
       const local=pivot(piece.x,piece.y,x,y,angle)
+      if(scale!==1){
+        const {a,b}=local
+        local.x+=(1-scale)*(a*piece.x-b*piece.y)
+        local.y+=(1-scale)*(b*piece.x+a*piece.y)
+        local.a*=scale;local.b*=scale
+      }
       transforms[piece.label]=piece.fixed?local:compose(base,local)
     }
     const flip=r.key==='walk'&&((r.id==='claude')!==(p.stride<0))

@@ -281,5 +281,38 @@ function OrangeActions(add,score){
     ['nearL','chin','pat'],['lift','palm','waist','hush'],
     ['front','lap','lap','smile']
   ])
+  ritual('leaf-waltz','旋身拂落叶',6.8,.63,[
+    ['highR','fold','palm','oh'],['farR','waist','reach'],
+    ['right','pull','fling','closed'],['tiltL','out','ear','cozy'],
+    ['left','fling','waist','smile'],['nearL','press','pat'],['front','fold','fold']
+  ])
+  logic('moon-phase','推演月相',7.2,.5,[
+    ['highL','brow','wait'],['lift','side','chin','hush'],
+    ['right','hug','sleeve'],['highR','chin','raise','oh'],
+    ['lift','palm','palm','smile'],['down','join','join','closed'],['nod','chest','fold']
+  ])
+  tea('moth','等蝴蝶停稳',6.6,.6,[
+    ['left','hair','low'],['highL','palm','waist','oh'],
+    ['farL','reach','chest'],['tiltL','out','collar','smile',1.6],
+    ['nearL','lift','chin','cozy'],['highR','up','wait'],['right','loose','hem']
+  ])
+  tea('camellia','掌心开山茶',9.6,.55,[
+    ['down','lap','hem'],['dip','join','join','closed',1.3],
+    ['nearL','offer','edge','hush'],['tiltL','palm','collar','smile',1.65],
+    ['nearL','wait','lip','cozy',1.4],['highL','lift','waist','oh'],
+    ['farL','reach','fold','smile'],['nod','fold','lap']
+  ])
+  logic('pendulum','校准怀表',9.2,.45,[
+    ['nearR','fold','edge'],['right','hug','lift','hush'],
+    ['nearR','sleeve','out','calm',1.55],['nearL','chin','reach','calm'],
+    ['nearR','chin','out','hush',1.45],['down','pinch','turn','closed'],
+    ['shyR','lip','hold','smile'],['front','sleeve','hug']
+  ])
+  ritual('paper-crane','目送纸鹤',9.8,.51,[
+    ['dip','pat','fold'],['down','edge','pinch','hush',1.3],
+    ['nearL','lift','offer','smile'],['farL','fling','palm','oh',1.5],
+    ['highL','reach','drawBack','smile',1.4],['lift','palm','ear','cozy'],
+    ['highR','collar','side','hush',1.4],['front','fold','fold','closed']
+  ])
 }
 if(typeof module!=='undefined')module.exports=OrangeActions

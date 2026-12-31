@@ -5,7 +5,7 @@ description: 控制本机的桌角小队。在用户明确想让 GPT 白龙、Cl
 
 从本技能目录定位 `../../app/control.cjs`，用 Node 调用。先执行 `node <脚本路径> status` 查看在线状态。用户没有指定角色时用 `all`。中文名依次对应 `gpt`、`claude`、`deepseek`。
 
-- `node <脚本路径> play deepseek wave` 点播通用动作。每只宠物有 34 个通用动作和 46 个专属动作。通用动作见 `../../public/rig/actions.js`。
+- `node <脚本路径> play deepseek wave` 点播通用动作。三只宠物共享 34 个动作，GPT 和 Claude 各有 52 个专属动作，DeepSeek 有 49 个。通用动作见 `../../public/rig/actions.js`。
 - 专属动作要指定对应宠物。例如 `play gpt options`、`play claude chess`、`play deepseek rice`。三个角色的完整动作表分别见 `../../public/rig/dragon.js`、`orange.js` 和 `whale.js`。
 - `node <脚本路径> size claude 192` 单独调整橘子。大小可用 104、144、192，目标用 all 时调整全体。
 - `node <脚本路径> play all special` 让白龙拉小提琴、橘子指挥、大肥鱼吹泡泡。

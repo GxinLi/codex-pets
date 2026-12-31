@@ -18,8 +18,21 @@
   <script defer src="rig/motion.js"></script>
   <script defer src="rig/turns.js"></script>
   <script defer src="rig/cels.js"></script>
+  <script defer src="rig/palette.js"></script>
+  <script defer src="rig/skin.js"></script>
+  <script defer src="rig/portrait.js"></script>
+  <script defer src="rig/traces.js"></script>
+  <script defer src="rig/costume.js"></script>
+  <script defer src="rig/props.js"></script>
+  <script defer src="rig/puppet.js"></script>
+  <script defer src="rig/contacts.js"></script>
+  <script defer src="rig/scenes.js"></script>
   <script defer src="rig/render.js"></script>
+  <script defer src="rig/articulated.js"></script>
+  <script defer src="rig/playback.js"></script>
+  <script defer src="rig/ground.js"></script>
   <script defer src="rig/stage.js"></script>
+  <script defer src="physics.js"></script>
   <script defer src="ui.js"></script>
 </head>
 <body>
@@ -56,7 +69,14 @@
         <div id="members" aria-label="同屏成员"></div>
         <div class="row"><span id="sizeLabel">全体大小</span><div class="seg" id="sizes"></div></div>
         <label class="row" for="linkCodex" title="只读提醒任务完成、待审批和待回复。关闭后停止监听，桌宠独立活动。">自动联动 Codex（只读）<input type="checkbox" id="linkCodex" role="switch"></label>
-        <div class="row" id="monitor"><span>当前状态</span><span id="source"></span></div>
+        <div id="monitor">
+          <div class="row"><span>Codex 会话</span><button id="reconnect" class="text">重新连接</button></div>
+          <div id="source"></div>
+          <details id="sessions">
+            <summary id="sessionCount">查看会话</summary>
+            <ul id="sessionList"></ul>
+          </details>
+        </div>
         <label class="row" for="autoSleep">联动时无任务就睡觉<input type="checkbox" id="autoSleep" role="switch"></label>
         <label class="row" for="interval">自动碎碎念
           <select id="interval">

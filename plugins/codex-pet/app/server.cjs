@@ -62,7 +62,8 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
   titles=process.env.CODEX_PET_TITLES!=='0'} = {}) {
   const file = directory && path.join(directory,'settings.json')
   const clients = new Set()
-  let previous = '', connection = '独立陪伴', watch, options
+  const disconnected={desktop:false,index:false,ssh:false}
+  let previous = '', connection = '独立陪伴', watch, options, sessions=[],connections=disconnected
   const saved=(file && read(file)) || {}
   const demo='decade0000000000'
   const room = new Room(saved,publish,Date.now,titles?sid=>sid===demo?'桌宠演示':sessionName(sid):null,false)
@@ -70,11 +71,13 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
   // of sizes and gestures should never opt a user back into monitoring.
   let linkCodex=saved.linkCodex!==false
   const locked=()=>options?.mode==='standalone'
-  const state = () => ({...room.snapshot(), desktop, connection,
+  const state = () => ({...room.snapshot(), desktop, connection, connections, sessions,
     linkCodex:linkCodex&&!locked(),linkLocked:locked()})
   function detach(){
     const old=watch
     watch=null
+    sessions=[]
+    connections=disconnected
     old?.close()
   }
   async function observe(config){
@@ -86,13 +89,15 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
       publish()
       return
     }
-    const current=watch=require('./monitor.cjs').monitor(room,(status,ready)=>{
+    const current=watch=require('./monitor.cjs').monitor(room,(status,ready,list,links)=>{
       if(watch!==current)return
       connection=status
+      sessions=list||[]
+      connections={...disconnected,...links}
       // A configured hook listener alone cannot confirm a Desktop connection.
       room.setLinked(ready,config.mode==='auto')
       publish()
-    },options)
+    },{...options,titles:titles&&options.titles!==false})
     try{await current.open()}
     catch{
       if(watch!==current)return
@@ -137,6 +142,7 @@ function create({port=defaultPort, directory=runtimeDir, onChange, onHome, deskt
       return handleCommand(req,res,data=>{
         if(route==='/control' && onHome && data.type==='home'){onHome();return true}
         if(route==='/control' && data.type==='linkCodex')return setLink(data.value)
+        if(route==='/control' && data.type==='reconnect' && watch){reconnect();return true}
         if(route==='/hook' && (!linkCodex||locked()) && data.sid!==demo)return false
         return route==='/hook'?room.event(data):room.command(data)
       })

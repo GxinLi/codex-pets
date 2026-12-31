@@ -8,7 +8,7 @@ English
 3. To start and stop the pets with Codex, quit any manual session and run
    CodexPets.exe. Choose No to enter follow settings, then Yes to enable or No to disable.
 4. Right-click a pet and select 打开控制面板. Select one pet to browse its
-   80 actions or choose 全体 and 各显身手 for individual solos.
+   actions or choose 全体 and 新动作 to see the latest moves.
 5. Use auto for optional read-only monitoring or standalone for independent play.
    See README.md for connection options, privacy, backups and removal.
 
@@ -18,7 +18,7 @@ English
    可以稍后再打开 Codex。自动联动成功后桌宠用蓝色气泡报到，任务完成时用绿色气泡提醒。
 3. 需要跟随 Codex 启停时，先退出手动启动的桌宠，再双击 CodexPets.exe。
    选「否」进入跟随设置，再选择「是」开启自动跟随，选择「否」取消跟随。
-4. 右键宠物选择「打开控制面板」。选中单只宠物可浏览它的 80 个动作，
-   选择「全体」再点「各显身手」即可观看同屏表演。
+4. 右键宠物选择「打开控制面板」。选中单只宠物可浏览它的全部动作，
+   选择「全体」再点「新动作」可直接点播新动作。
 5. mode 为 auto 时可自动联动。选 standalone 时只独立陪伴，不连接 Codex。
    连接设置、隐私、备份和卸载见 README.zh-CN.md。

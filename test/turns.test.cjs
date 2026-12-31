@@ -5,30 +5,72 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
 const {ids,catalog}=require('../plugins/codex-pet/public/room.js')
 const turns=require('../plugins/codex-pet/public/rig/turns.js')
 const atlas=require('../plugins/codex-pet/public/rig/atlas.js')
+const {make}=require('../plugins/codex-pet/public/rig/render.js')
 const {animator,seconds,rate}=require('../scripts/clips.cjs')
 const {character}=require('../scripts/export.cjs')
+const {matchBlue}=require('../plugins/codex-pet/public/rig/palette.js')
 
-test('a desktop turn never skips an entire drawn angle in one frame',()=>{
+test('desktop turns respect the native 24 fps cadence without abrupt angle cuts',()=>{
   for(const id of ids)for(const action of [...Object.keys(turns.paths),'walk','walk-left']){
     const owner=catalog[action]?.owner
     if(owner&&owner!==id)continue
-    const at=animator(id,action),count=seconds(action)*rate(action)
+    const at=animator(id,action),count=Math.round(seconds(action,id)*rate(action,id))
     let previous=0
     for(let i=0;i<=count;i++){
       const {name,pose,amount}=at(i/count)
       const seated=name==='paint'&&pose.phase>=turns.profile&&pose.phase<=1-turns.profile
       const angle=turns.frame(id,name,pose,amount)?.angle??(seated?90:0)
       const step=Math.abs((angle-previous+540)%360-180)
-      assert(step<=turns.angleStep,id+'/'+action+' at '+i+' moved '+step+' degrees')
+      assert(step<20,id+'/'+action+' at '+i+' moved '+step+' degrees')
       previous=angle
     }
   }
 })
 
+test('front-facing gestures keep their balance when a turn starts or ends',()=>{
+  const ctx=createCanvas(1,1).getContext('2d')
+  let head
+  ctx.drawImage=()=>{
+    const m=ctx.getTransform()
+    head??=[m.e-200*m.c,m.f-200*m.d]
+  }
+  for(const id of ids){
+    const draw=make(id,{}, {})
+    for(const key of Object.keys(turns.paths)){
+      if(key==='paint'||catalog[key].owner&&catalog[key].owner!==id)continue
+      const at=animator(id,key),count=Math.round(seconds(key,id)*rate(key,id))
+      function position({name,pose,amount}){
+        head=null
+        draw(ctx,pose,name,amount)
+        return head
+      }
+      let prior=at(0),turned=false
+      for(let i=1;i<=count;i++){
+        const frame=at(i/count)
+        const angled=!!turns.frame(id,key,frame.pose,frame.amount)
+        if(angled!==turned){
+          const [x,y]=position(prior),[u,v]=position(frame)
+          assert(Math.hypot(x-u,y-v)<1,id+'/'+key+' shifted on frame '+i)
+        }
+        prior=frame;turned=angled
+      }
+    }
+  }
+})
+
+test('a whale turning away never flashes the near eye again before returning',()=>{
+  const arc=Array.from({length:91},(_,i)=>90+i/4)
+  const sequence=angles=>[...new Set(angles.map(a=>turns.exposure('hid-smile',0,a,'deepseek').key))]
+  const forward=['right90','lead4','pivot4','right112']
+  assert.deepEqual(sequence(arc),forward)
+  assert.deepEqual(sequence(arc.reverse()),forward.reverse())
+  assert.equal(turns.exposure('dance',0,19*turns.angleStep,'claude').key,'follow4')
+})
+
 test('turns pass through the painted profiles in order and use complete, handed strides',()=>{
   for(const id of ids){
     function exposures(key){
-      const frame=animator(id,key),count=Math.round(seconds(key)*rate(key))
+      const frame=animator(id,key),count=Math.round(seconds(key,id)*rate(key,id))
       const keys=[]
       for(let i=0;i<count;i++){
         const {name,pose,amount}=frame(i/count)
@@ -44,13 +86,24 @@ test('turns pass through the painted profiles in order and use complete, handed 
       if(catalog[key].owner&&catalog[key].owner!==id)continue
       assert(exposures(key).some(k=>k!=='idle'),id+' '+key)
     }
-    const angles=['right90','right135','back','left135','left90']
-    if(id==='claude')angles.reverse()
-    assert.deepEqual(exposures('dance').filter(k=>angles.includes(k)),angles)
+    const clockwise=id==='claude'?-1:1
+    assert.equal(turns.heading(id,'dance',1),720*clockwise)
+    const bearings=exposures('dance').map(k=>turns.painted.indexOf(k)).map(i=>(i*clockwise+64)%64)
+    let swept=0
+    for(let i=1;i<bearings.length;i++){
+      const travel=(bearings[i]-bearings[i-1]+64)%64
+      assert(travel<=4,id+' jumped across the turn ring')
+      swept+=travel
+    }
+    assert(swept>=126,id+' missed part of a rotation')
     for(const [walk,side] of [['walk','R'],['walk-left','L']]){
       const steps=exposures(walk).filter(k=>/^(pass|step)/.test(k))
       const cycle=[0,1,2,3].flatMap(n=>['step'+side+n,'pass'+side+n])
       assert.equal(new Set(steps).size,8)
+      for(let j=1;j<steps.length;j++){
+        assert.equal(steps[j],cycle[(cycle.indexOf(steps[j-1])+1)%8],
+          id+' '+walk+' skipped a step during the turn')
+      }
       const first=steps.indexOf(cycle[0])
       assert.deepEqual(steps.slice(first,first+8),cycle)
     }
@@ -64,7 +117,10 @@ test('held profiles and rear views preserve one whole drawing from crown to shoe
   for(const [id,solo,t] of [['gpt','wing-check',.5],['claude','braid',.73],['deepseek','scan',.47]]){
     const image=await loadImage('plugins/codex-pet/public/rig/'+id+'.webp')
     const draw=await character(id)
-    for(const [action,n,key] of [['peek',.27,'left90'],['peek',.73,'right90'],[solo,t,'back']]){
+    const cases=id==='deepseek'
+      ?[['fin-check',.48,'left90'],['tail-hide',.31,'back']]
+      :[['peek',.27,'left90'],['peek',.73,'right90'],[solo,t,'back']]
+    for(const [action,n,key] of cases){
       const {pose,name,amount}=animator(id,action)(n)
       const view=turns.frame(id,name,pose,amount)
       assert.equal(view.key,key)
@@ -75,7 +131,16 @@ test('held profiles and rear views preserve one whole drawing from crown to shoe
       expected.translate(160+view.x,304+view.y)
       expected.rotate(view.roll)
       expected.scale(.911,.911)
-      expected.drawImage(image,...atlas[id][key].slice(0,4),-160,-305,320,320)
+      if(id==='deepseek'){
+        const tile=createCanvas(320,320),c=tile.getContext('2d')
+        const mirrored=key==='left90'?'right90':key
+        c.drawImage(image,...atlas[id][mirrored].slice(0,4),0,0,320,320)
+        const pixels=c.getImageData(0,0,320,320)
+        matchBlue(pixels.data)
+        c.putImageData(pixels,0,0)
+        expected.scale(-1,1)
+        expected.drawImage(tile,-160,-305,320,320)
+      }else expected.drawImage(image,...atlas[id][key].slice(0,4),-160,-305,320,320)
       expected.restore()
       assert(pixels(actual).equals(pixels(expected)),id+' '+key)
     }

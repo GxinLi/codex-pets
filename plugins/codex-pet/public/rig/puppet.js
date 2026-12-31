@@ -261,7 +261,7 @@ const PetPuppet=(()=>{
       const raised=Math.max(p.leftLift,p.rightLift)
       const waist=y+33,height=320-waist
       const gather=Math.max(0,p.crouch-3)+min(16,.63*raised+min(4,p.jump*.25))
-      const sweep=1-gather/(hem-waist)
+      const sweep=p.rigid?1:1-gather/(hem-waist)
       if(train){
         c.save();c.translate(p.dx,lift)
         c.translate(x,y);c.rotate(p.lean);c.translate(-x,-y)
@@ -313,9 +313,12 @@ const PetPuppet=(()=>{
       // The upper body remains rigid. Gather the skirt below the waist
       // as the knees bend, letting the shoes disappear behind the hem.
 
-      c.drawImage(turned,0,0,320,waist,0,0,320,waist)
-      c.translate(0,waist);c.transform(1,0,-p.skirt,1,0,0);c.translate(0,-waist)
-      c.drawImage(turned,0,waist-1,320,height+1,0,waist-1,320,1+height*sweep)
+      if(p.rigid)c.drawImage(turned,0,0)
+      else{
+        c.drawImage(turned,0,0,320,waist,0,0,320,waist)
+        c.translate(0,waist);c.transform(1,0,-p.skirt,1,0,0);c.translate(0,-waist)
+        c.drawImage(turned,0,waist-1,320,height+1,0,waist-1,320,1+height*sweep)
+      }
       c.restore()
       if(name==='tail-tap')fluke(true)
       c.save();c.translate(dx,dy)

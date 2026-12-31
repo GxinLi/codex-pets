@@ -280,5 +280,40 @@ function DragonActions(add,score){
     ['right','edge','lift','closed'],['front','palm','palm','happy'],
     ['nod','waist','waist']
   ],'maraca')
+  stage('catch-comet','跳起接流星',5.8,.38,[
+    ['highL','side','loose','oh'],['dip','waist','chest','closed',.6],
+    ['highL','up','raise','happy',.75],['down','join','join','oh',.7],
+    ['peek','heart','heart','cozy'],['lift','fling','up','laugh'],
+    ['highR','out','side','smile'],['nod','waist','loose']
+  ])
+  ideas('star-map','点亮星图',6.4,.65,[
+    ['nearL','chin','fold'],['highL','raise','chest','oh'],
+    ['lift','overhead','lift','smile'],['highR','palm','fling','happy'],
+    ['right','wait','ear','smile'],['front','out','out','cozy'],['nod','fold','fold']
+  ])
+  dragon('cloud-spin','乘云转一圈',6.2,.52,[
+    ['down','waist','waist'],['left','reach','side','happy'],
+    ['farL','out','drawBack','cozy'],['lift','up','out','laugh'],
+    ['farR','drawBack','out','smile'],['right','side','reach','happy'],
+    ['dip','press','press','closed'],['front','loose','loose','smile']
+  ])
+  dragon('kite','牵着风筝等风',9.6,.48,[
+    ['nearR','lap','hold'],['highR','waist','lift','oh',1.3],
+    ['farR','chest','reach','smile',1.2],['highR','waist','out','happy',1.55],
+    ['right','heart','pull','hush'],['highR','side','fling','cozy',1.4],
+    ['nearR','lift','edge','smile'],['nod','lap','waist']
+  ])
+  ideas('lantern','放飞一盏星灯',9.4,.53,[
+    ['down','lap','lap'],['dip','join','join','closed',1.45],
+    ['front','offer','offer','hush'],['nearR','palm','palm','smile',1.4],
+    ['highR','reach','up','happy',1.55],['lift','wait','palm','oh'],
+    ['tiltR','heart','heart','cozy',1.35],['nod','hem','lap']
+  ])
+  stage('rainbow','画一道彩虹',9.2,.62,[
+    ['right','low','hair'],['highR','skirt','raise','oh'],
+    ['lift','side','overhead','happy',1.4],['highL','up','fling','smile',1.3],
+    ['farL','out','side','laugh'],['front','palm','palm','cozy',1.65],
+    ['shyL','hug','heart','smile'],['front','lap','hem']
+  ])
 }
 if(typeof module!=='undefined')module.exports=DragonActions

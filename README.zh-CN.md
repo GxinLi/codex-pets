@@ -1,83 +1,33 @@
-# codex-pets · 桌角小队
+# Codex Pets · 桌角小队
 
-[English](README.md) · [安装 0.0.1](#windows-x64-安装) · [安装与排查](docs/windows.zh-CN.md) · [开发与构建](CONTRIBUTING.md)
+[English](README.md) · [Windows 使用与卸载](docs/windows.zh-CN.md) · [开发](CONTRIBUTING.md)
 
-**无需打开或安装 Codex，三只桌宠可以独立活动。** 从源码运行 `npm start`，白龙、橘子和大肥鱼会自己玩耍。打开 Codex 后默认自动连接，跟随本机和远程任务。已连接且没有活跃任务时全员睡觉。开始一轮任务会叫醒一只宠物，多轮并行时由几只分担。它们会跟着思考、编辑和运行状态切换动作，等你回答或审批时冒黄色气泡，完成时冒绿色气泡。
+白龙、橘子和大肥鱼陪你用 Codex。它们会在思考、编辑、运行命令时换动作，等你回答或审批时举起黄色气泡，完成时用绿色气泡报喜。
 
-![白龙拉小提琴、橘子指挥、大肥鱼吹泡泡](preview/trio.gif)
+![桌角小队的动作点播面板](preview/panel.png)
 
-每只宠物有 **80 个动作**，包括 34 个通用动作和 46 个专属动作。选中一只宠物即可浏览六个专属分类。选「全体」再点「各显身手」，就能同时看白龙、橘子和大肥鱼各自表演。查看[全部 138 个专属动作](docs/actions.md#专属动作)。
+## 启动
 
-从源码运行 `npm run preview:motion`，打开 `preview/turns.html`。三只宠物会伸手接住直接出现在掌间的相机、手镜和饭碗。切到写生可看它们慢慢侧身坐到画架前。按空格暂停，用左右方向键逐帧看手指和道具的接触位置。
+- Windows 安装版打开 `App\PetRoom.exe`。右键宠物可以打开控制面板或退出。
+- 源码版建议用 Node.js 24。在项目目录执行 `npm ci`，然后 `npm start`。装好依赖后，Windows 也可双击 `Start-Pets.cmd`。
+- 轻点听碎碎念，慢拖放置，快甩弹跳。点「全体 → 新动作」试试牵风筝、掌心开山茶和三球抛接。白龙和橘子各 86 个动作，大肥鱼 83 个。
 
-点播可以临时叫醒自动睡着的成员。关闭「联动时无任务就睡觉」可恢复随机动作、散步和自动碎碎念。切换动作时，播放器会等下一段的首帧就绪。侧身或背身时收到新任务，宠物会先转回来。隐藏后停止解码。
+## 查看 Codex 会话
 
-## Windows x64 安装
+开启「自动联动 Codex」，展开「Codex 会话」。默认 `auto` 跟随桌面广播，并只读检查本机索引。没有广播时，可能只能看到本机。
 
-**Codex Pets 0.0.1** 使用完整安装包 `codex-pets-0.0.1-full-windows-x64.exe`。这一个文件包含 Electron、启动器和所有动画，无需管理员权限。程序未签名，在下载目录打开 PowerShell，运行以下命令，核对安装包的 SHA-256。
+若远程会话没有出现，可在项目或安装根目录新建 `pet.config.json`，把 `devbox` 换成已信任、可免交互登录的 SSH 别名，重启桌宠。远端需要正在运行的 Codex 和可用的 `codex app-server proxy`。
 
-```powershell
-Get-FileHash .\codex-pets-0.0.1-full-windows-x64.exe -Algorithm SHA256
+```json
+{ "mode": "observer", "sshHost": "devbox", "sessionTitles": false }
 ```
 
-双击安装包，确认安装到 `%LOCALAPPDATA%\codex-pets-0.0.1`。打开安装目录后，选择一种启动方式。
+- `observer` 同时查看本机和指定 SSH 主机。未加载的最近会话只列出状态。回答、审批仍在 Codex 中完成。
+- `sessionTitles` 默认开启。设为 `false` 可隐藏短标题。运行 `npm run check:codex` 或 Windows 下的 `.\Start-Pets.cmd --check` 只打印连接状态和数量。
+- 只想养宠物时关闭联动，或运行 `npm start -- --standalone`。只用浏览器可运行 `npm run web`。
 
-| 启动方式 | 操作 | 如何退出 |
-| --- | --- | --- |
-| 手动启动 | 双击 `App\PetRoom.exe`，或在新版 `CodexPets.exe` 中选「是」 | 右键宠物选「退出桌角小队」 |
-| 跟随 Codex | 新版启动器先选「否」进入跟随设置，再选「是」 | 退出 Codex 时桌宠一起退出。在跟随设置中选「否」可取消跟随 |
-
-安装包、启动器和桌宠程序都用三只宠物的合影作图标。单击系统托盘里的三张小脸即可打开控制面板。同一时间只运行一组桌宠。自选目录、备份偏好与卸载详见 [Windows 使用指南](docs/windows.zh-CN.md)。自行构建安装包可参考[开发指南](CONTRIBUTING.md#windows-builds)。
-
-## 独立陪伴和任务提醒
-
-只想本次独立运行，可用 `npm start -- --standalone`。在控制面板或右键菜单关闭「自动联动 Codex（只读）」，桌宠会停止监听并记住选择。想从首次启动起就禁用联动，可将 `pet.config.json` 的 `mode` 设为 `standalone`。改回 `auto` 并重启桌宠后可以再次使用开关。手动启动的桌宠在 Codex 退出后仍然可用。
-
-**可以先开桌宠，稍后再开 Windows 上的 Codex。** 手动启动保留自动联动，无需设置跟随启停。连接成功时，一只空闲宠物会庆祝并用蓝色气泡报到。任务完成仍用绿色气泡，提问或审批用黄色气泡。
-
-保持 `pet.config.json` 中的 `mode` 为 `auto`，像平常一样在 Codex 桌面端打开工作区。远程连接由 Codex 管理，无需再次登录服务器或另装 Node.js、Hooks。右键宠物可查看连接状态和本机、远程各自的任务数量。点面板的铃铛查看最近的提醒，桌宠只读跟随，点播、休息和模拟任务都不会操作 Codex。回答和审批都在 Codex 里完成。
-
-![并行任务中白龙等审批、橘子推演、大肥鱼吃饭庆祝](preview/bubbles.png)
-
-需要单独通过 SSH 观察某台主机时，将 `mode` 设为 `observer` 并在 `sshHost` 中填写 SSH 别名。本机任务仍会同时显示。`auto` 模式会忽略 `sshHost`。
-
-桌面端内部接口可能随版本变化。广播可能包含聊天内容，桌宠只保留状态所需的元数据及可选短标题。本机还会只读检查轮次索引。将 `sessionTitles` 设为 `false` 可隐藏标题。有关限制和可选的独立 SSH 模式，请看[Windows 指南](docs/windows.zh-CN.md)和[通信与隐私](docs/architecture.md)。
-
-## 三只宠物的性格
-
-| 宠物 | 闲时偏好 | 等你处理 | 完成一轮 |
-| --- | --- | --- | --- |
-| GPT 白龙，热情点子王 | 鼓掌、列清单、一次给三套方案 | 亮起感叹号 | 庆祝 |
-| Claude 橘子，高冷智多星 | 下棋、找反例、红笔校对 | 抱臂旁观 | 只点一次头 |
-| DeepSeek 大肥鱼，憨憨开源顶流 | 接开源星星、找勺子、举碗添饭 | 听见「开饭」就张望 | 大口扒白饭 |
-
-在「动作点播」选中一只宠物可以查看性格，轻点它会说一句配合动作的台词。参见[设计参考与自定义方法](docs/actions.md#角色性格)。
-
-## 日常使用
-
-| 需求 | 操作 |
-| --- | --- |
-| 移动、唤醒或听一句碎碎念 | 拖动单只宠物，或单击它 |
-| 点播动作、开关单只宠物 | 右键选择「动作点播」或「同屏成员」 |
-| 调整大小、自动碎碎念、散步 | 右键选择「打开控制面板」 |
-| 查看提醒 | 面板中点「模拟任务」预览从睡觉、工作到完成的过程，点铃铛看记录。测试真实连接时，在连接后完成一轮新任务 |
-
-![三只宠物与控制面板](preview/panel.png)
-
-## 从源码运行
-
-请先准备 Node.js 22.12 或更高版本。
-
-```sh
-git clone https://github.com/GxinLi/codex-pets.git
-cd codex-pets
-npm ci
-npm test
-npm start
-```
-
-只需浏览器面板时使用 `npm run web`。另见[添加动作](docs/actions.md)、[动画制作](docs/art.md)、[连接与隐私](docs/architecture.md)、[资源占用](docs/performance.md)及[开发与发布](CONTRIBUTING.md)。
+[逐帧回放全部动作](preview/review.html) · [动作和配色](docs/actions.md) · [连接与隐私](docs/architecture.md) · [素材制作](docs/art.md)
 
 ## 致谢与许可
 
-本项目独立开发，参考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 的多宠物行为与播放方式。代码与文档采用 [MIT 许可证](LICENSE)。分发美术资源前请阅读[素材和第三方说明](ASSETS.md)。
+[播放器](plugins/codex-pet/public/rig/playback.js) 移植自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 0.4.1。大肥鱼使用其中 31 段透明原片。代码与文档按 [MIT](LICENSE) 分发，大肥鱼形象与改编素材适用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。详见[素材署名](ASSETS.md)。

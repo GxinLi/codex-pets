@@ -337,10 +337,18 @@ const PetGestures=(()=>{
       L(hold(0,.23,.72,.96),13,33,0,.38)
       R(hold(.01,.18,.5,.64),4+42*sin(p.yaw),0,0,-.32);R(beat(.68,.16),56,-26,1,.37)
     },
-    ask({p,both,hold,beat}){
-      both(hold(0,.21,.36,.53),35,-2,0,-.26)
-      both(hold(.34,.56,.72,.98),57,14,1,.04,20)
-      p.tilt+=.145*beat(.57,.23)
+    ask({p,id,L,R,hold,beat,kick}){
+      const wait=hold(.12,.28,.72,.93),offer=hold(.38,.51,.68,.84)
+      if(id==='claude'){
+        L(wait,-17,45,0,.35)
+        R(offer,56,22,1,.32,18,-.16)
+        p.tilt-=.115*beat(.43,.24)
+      }else{
+        L(offer,-65,16,1,.35,18,.24)
+        R(wait,32,-4,0,-.22,10)
+        kick('left',beat(.57,.24),15,9,.33)
+        p.tilt+=.145*beat(.57,.23)
+      }
     },
     done({both,p,kick,hold}){
       const a=p.bounce

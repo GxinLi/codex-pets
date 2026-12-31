@@ -10,28 +10,46 @@ body{margin:0;background:transparent;overflow:hidden;font:14px/1.45 "PingFang SC
 main{isolation:isolate;display:flex;position:absolute;inset:0;flex-direction:column;justify-content:flex-end;align-items:center}
 p{position:relative;padding:8px 13px;margin:4px 7px 8px;background:#fffef9;color:#293f38;border-radius:14px;box-shadow:0 3px 9px #1d252731;text-align:center;overflow-wrap:anywhere;max-height:95px;overflow:hidden}
 p:empty{display:none}
-p{white-space:pre-line;text-wrap:balance}
+p{white-space:pre-line;text-wrap:balance;max-width:216px;z-index:2}
 p::first-line{font-weight:600}
 p[data-phase=ask]{background:#fff1c9;color:#774215}
 p[data-phase=done]{background:#e4ffda;color:#195a37}
 p[data-phase=connected]{background:#e5f3ff;color:#214b76}
 canvas{display:block;-webkit-user-drag:none;cursor:grab;touch-action:none;flex:none}
 canvas:active{cursor:grabbing}
+canvas,video{filter:var(--tone)}
 video{position:absolute;left:50%;bottom:0;translate:-50% 0;width:var(--size);height:var(--size);object-fit:contain;pointer-events:none}
+video.wide{width:calc(var(--size)*2);height:calc(var(--size)*1.125)}
+video.pet-video{opacity:0;transition:opacity .18s ease}
+video.pet-video.is-front{opacity:1}
 </style>
   <script defer src="rig/sequence.js"></script>
   <script defer src="rig/dragon.js"></script>
   <script defer src="rig/orange.js"></script>
   <script defer src="rig/whale.js"></script>
   <script defer src="rig/actions.js"></script>
+  <script defer src="room.js"></script>
   <script defer src="rig/atlas.js"></script>
   <script defer src="rig/gestures.js"></script>
   <script defer src="rig/movement.js"></script>
   <script defer src="rig/motion.js"></script>
   <script defer src="rig/turns.js"></script>
   <script defer src="rig/cels.js"></script>
+  <script defer src="rig/palette.js"></script>
+  <script defer src="rig/skin.js"></script>
+  <script defer src="rig/portrait.js"></script>
+  <script defer src="rig/traces.js"></script>
+  <script defer src="rig/costume.js"></script>
+  <script defer src="rig/props.js"></script>
+  <script defer src="rig/puppet.js"></script>
+  <script defer src="rig/contacts.js"></script>
+  <script defer src="rig/scenes.js"></script>
   <script defer src="rig/render.js"></script>
+  <script defer src="rig/articulated.js"></script>
+  <script defer src="rig/playback.js"></script>
+  <script defer src="rig/ground.js"></script>
   <script defer src="rig/stage.js"></script>
+  <script defer src="physics.js"></script>
   <script defer src="pet.js"></script>
 </head>
 <body><main><p></p><canvas aria-hidden="true"></canvas></main></body>

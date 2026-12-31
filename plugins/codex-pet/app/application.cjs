@@ -50,9 +50,13 @@ function application(room,update,{titles=true,localOnly=false,requireDesktop=fal
   const followed=new Map()
   let socket,client,timer,timeout,poll,db,stopped=false,delay=retry,previous='',warn=false
   function status(){
+    const list=events.summary()
+    const local='本机索引 '+list.filter(s=>s.source==='local').length+' 个会话'
     const text=client?(warn?'Codex 已连接 · 部分状态不可用':'Codex 已连接 · '+(localOnly?'本机':'整个应用')):
-      db?'独立陪伴 · 本机轮次可用 · 等待 Codex':'独立陪伴 · 等待 Codex'
-    if(previous!==text){previous=text;update(text,!!client)}
+      db?'Codex '+local+(localOnly?'':' · 等待桌面广播'):localOnly?'本机索引不可用':'独立陪伴 · 等待 Codex'
+    const links={desktop:!!client,index:!!db}
+    const key=text+JSON.stringify([list,links])
+    if(previous!==key){previous=key;update(text,!!client||localOnly&&!!db,list,links)}
   }
   function follow(hostId,conversationId,refresh=false){
     if(!client)return
@@ -112,6 +116,7 @@ function application(room,update,{titles=true,localOnly=false,requireDesktop=fal
       if(method==='thread-archived'){
         events.archive(host,id)
         followed.delete(JSON.stringify([host,id]))
+        status()
       }else if(method==='thread-stream-following-status-requested'||method==='thread-read-state-changed'||
         method==='thread-queued-followups-changed'||method==='thread-unarchived'||
         method==='thread-stream-following-changed'&&params.following===true){
@@ -119,6 +124,7 @@ function application(room,update,{titles=true,localOnly=false,requireDesktop=fal
       }else if(method==='thread-stream-state-changed'&&params.change){
         const result=events.stream(host,id,msg.sourceClientId,params.change)
         if(result!=='ignore')follow(host,id,result==='resync')
+        if(!db)status()
       }
     }
     const decode=decoder(receive,()=>{warn=true;status()})
@@ -131,7 +137,10 @@ function application(room,update,{titles=true,localOnly=false,requireDesktop=fal
     if(stopped)return
     try{
       db??=openLocal(home,titles)
-      if(db)events.local(db.read(),follow,Date.now(),requireDesktop&&!client)
+      if(db){
+        const rows=db.read()
+        events.local(rows,follow,Date.now(),requireDesktop&&!client)
+      }
     }catch{
       // Clear index-only tasks when the database disappears. Live IPC
       // tasks have their own stream and survive the failed read.

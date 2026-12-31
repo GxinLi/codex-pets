@@ -1,25 +1,21 @@
 'use strict'
-const {createCanvas,ImageData}=require('@napi-rs/canvas')
-const {execFileSync}=require('node:child_process')
+const {createCanvas}=require('@napi-rs/canvas')
+const {decode}=require('./highlights.cjs')
 const {encode}=require('./export.cjs')
 const {ids,catalog}=require('../plugins/codex-pet/public/room.js')
-const {size,seconds}=require('./clips.cjs')
+const {size,fps}=require('./clips.cjs')
+const {playSeconds}=require('../plugins/codex-pet/public/rig/motion.js')
 require('node:fs').mkdirSync('preview',{recursive:true})
 // Decode the actual desktop clips, retaining their original frame times.
 const scenes=[
+  ['kite','camellia','juggle'],['lantern','pendulum','filing'],['rainbow','paper-crane','pace'],
   ['dance'],['camera','mirror','rice'],['ukulele','chess','cube'],
   ['checklist','mug','abacus'],['cheer-up','tea-timer','gamepad'],
   ['paint'],['read'],['work'],['walk','walk-left','walk']
 ]
-const count=scenes.map(keys=>30*Math.max(...keys.map(seconds)))
+const count=scenes.map(keys=>Math.round(fps*Math.max(...ids.map((id,i)=>playSeconds(id,keys[i]||keys[0])))))
 const W=924,H=348
 const pad=22,w=284,space=14
-const framesize=size*size*4
-function load(id,key){
- const file='plugins/codex-pet/public/clips/'+id+'/'+key+'.webm'
- const data=execFileSync(process.env.FFMPEG_BIN||'ffmpeg',['-v','error','-threads','2','-filter_threads','1','-c:v','libvpx-vp9','-i',file,'-pix_fmt','rgba','-f','rawvideo','pipe:1'],{maxBuffer:1<<27})
- return {data,length:data.length/framesize}
-}
 const bg=scenes.map(keys=>{
  const cv=createCanvas(W,H),c=cv.getContext('2d')
  c.fillStyle='#faf8f4';c.fillRect(0,0,W,H)
@@ -33,18 +29,15 @@ const bg=scenes.map(keys=>{
  }
  return cv
 })
-const sprite=createCanvas(size,size),ctx=sprite.getContext('2d')
 let clip=-1,tracks
-encode(W,H,30,count.reduce((a,b)=>a+b), (c,i)=>{
+encode(W,H,fps,count.reduce((a,b)=>a+b), (c,i)=>{
  let m=0,j=i
  while(j>=count[m])j-=count[m++]
  if(clip!==m){
-   clip=m;tracks=ids.map((id,k)=>load(id,scenes[m][k]||scenes[m][0]))
+   clip=m;tracks=ids.map((id,k)=>decode(id,scenes[m][k]||scenes[m][0]))
  }
  c.drawImage(bg[m],0,0)
  for(let k=0;k<3;k++){
-   const {data,length}=tracks[k],f=Math.min(j,length-1)
-   ctx.putImageData(new ImageData(new Uint8ClampedArray(data.buffer,data.byteOffset+f*framesize,framesize),size,size),0,0)
-   c.drawImage(sprite,pad+k*(w+space)+(w-size)*.5,62)
+   tracks[k](c,j,pad+k*(w+space)+(w-size)*.5,62,size)
  }
 },['-an','-c:v','libx264','-pix_fmt','yuv420p','-threads','5','-preset','veryfast','-crf','14','-movflags','+faststart','preview/turns.mp4']).then(()=>console.log(count,'desktop frames'))
